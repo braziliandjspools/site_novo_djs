@@ -21,14 +21,24 @@ async function getMetadata(fileId: string): Promise<DriveMetadata | null> {
   return (await response.json()) as DriveMetadata;
 }
 
+export type VipDriveTrackValidation = "valid" | "not_found" | "unavailable";
+
+/** Distinguishes a missing/out-of-library file from a temporary Drive validation failure. */
+export async function validateVipDriveTrackFile(fileId: string): Promise<VipDriveTrackValidation> {
+  if (!/^[a-zA-Z0-9_-]+$/.test(fileId)) return "not_found";
+  if (!GOOGLE_DRIVE_VIP_MUSIC_FOLDER_ID) return "unavailable";
+  try {
+    return (await verifyVipDriveFile(fileId, GOOGLE_DRIVE_VIP_MUSIC_FOLDER_ID, getMetadata))
+      ? "valid"
+      : "not_found";
+  } catch {
+    return "unavailable";
+  }
+}
+
 /** Confirm a media ID belongs to the configured VIP Drive root before private OAuth streams it. */
 export async function isVipDriveTrackFile(fileId: string): Promise<boolean> {
-  if (!/^[a-zA-Z0-9_-]+$/.test(fileId) || !GOOGLE_DRIVE_VIP_MUSIC_FOLDER_ID) return false;
-  try {
-    return Boolean(await verifyVipDriveFile(fileId, GOOGLE_DRIVE_VIP_MUSIC_FOLDER_ID, getMetadata));
-  } catch {
-    return false;
-  }
+  return (await validateVipDriveTrackFile(fileId)) === "valid";
 }
 
 /** Verify the file and its ancestry server side; a client supplied ID is never authority. */

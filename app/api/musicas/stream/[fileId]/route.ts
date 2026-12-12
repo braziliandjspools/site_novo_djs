@@ -4,7 +4,7 @@ import { resolveVipMusicStreamAccess } from "../../../../lib/vip-music-access";
 import { fetchSendNowAudio, isSendNowFileId, sendNowFileCode } from "../../../../lib/send-now";
 import { decodeR2AudioFileId, isR2AudioFileId, readR2Audio } from "../../../../lib/music-studio/storage";
 import { GOOGLE_DRIVE_PRIVATE_ACCESS } from "../../../../lib/site";
-import { isVipDriveTrackFile } from "../../../../lib/vip-drive-view";
+import { validateVipDriveTrackFile } from "../../../../lib/vip-drive-view";
 
 export const dynamic = "force-dynamic";
 /** Streams longos no Dokploy/Node (faixas VIP). */
@@ -63,8 +63,17 @@ export async function GET(request: Request, context: RouteContext) {
     }
   }
 
-  if (GOOGLE_DRIVE_PRIVATE_ACCESS && !(await isVipDriveTrackFile(fileId))) {
-    return NextResponse.json({ error: "Faixa não encontrada no acervo VIP." }, { status: 404 });
+  if (GOOGLE_DRIVE_PRIVATE_ACCESS) {
+    const validation = await validateVipDriveTrackFile(fileId);
+    if (validation === "not_found") {
+      return NextResponse.json({ error: "Faixa não encontrada no acervo VIP." }, { status: 404 });
+    }
+    if (validation === "unavailable") {
+      return NextResponse.json(
+        { error: "Não foi possível validar a faixa no Google Drive. Tente novamente em instantes." },
+        { status: 503 },
+      );
+    }
   }
 
   try {
