@@ -1360,25 +1360,6 @@ button {
   background: #101312;
   color: #f4f4f5;
 }
-.october-halloween-art {
-  background-position: 66% center;
-  background-repeat: no-repeat;
-  background-size: cover;
-  opacity: .62;
-  transform: scale(1.015);
-}
-.october-halloween-shade {
-  background:
-    linear-gradient(90deg, rgb(8 10 10 / .96) 0%, rgb(8 10 10 / .86) 34%, rgb(8 10 10 / .58) 70%, rgb(8 10 10 / .42) 100%),
-    linear-gradient(0deg, rgb(8 10 10 / .5), transparent 55%);
-}
-@media (max-width: 639px) {
-  .october-halloween-art { background-position: 70% center; opacity: .48; }
-  .october-halloween-shade {
-    background: linear-gradient(90deg, rgb(8 10 10 / .9), rgb(8 10 10 / .62)), linear-gradient(0deg, rgb(8 10 10 / .72), transparent 90%);
-  }
-}
-
 /* Catálogo de faixas: acabamento midnight com tipografia editorial e acentos BRS. */
 .tablemusic.tablemusic-premium,
 .music-updates-page .music-updates-premium .tablemusic.tablemusic-premium {

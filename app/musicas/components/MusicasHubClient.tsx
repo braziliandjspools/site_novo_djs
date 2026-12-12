@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Disc3, Mic2, MonitorDown, Music2, RefreshCw } from "lucide-react";
+import { ArrowRight, CalendarDays, Disc3, Mic2, MonitorDown, Music2, RefreshCw, Sparkles } from "lucide-react";
 import { formatStyleNameForDisplay } from "../../lib/style-display";
+import { folderHref } from "../../lib/vip-music-slugs";
 import {
   getContinueListening,
   getFavoriteTracks,
@@ -22,7 +23,7 @@ import { MusicasPageSkeleton } from "./MusicasSkeletons";
 import { VipUpgradeBanner } from "../VipUpgradeGate";
 import { useMusicasSession } from "./MusicasSessionContext";
 import { MusicasProductionsSection } from "./MusicasProductionsSection";
-import { OctoberHalloweenPromo } from "./OctoberHalloweenPromo";
+import { DecemberUpdatesPromo } from "./DecemberUpdatesPromo";
 
 export function MusicasHubClient() {
   const { authenticated, hasVip } = useMusicasSession();
@@ -41,6 +42,35 @@ export function MusicasHubClient() {
   const bootLoading = loadingTree && loadingHome && folders.length === 0 && !home;
   const downloaderOnlineCount = downloaderSync?.devices.filter((device) => device.isOnline).length ?? 0;
   const showDownloaderCard = authenticated && hasVip && Boolean(downloaderSync);
+  const latestMonth = home?.priorityMonth ?? null;
+  const startLinks = [
+    {
+      href: "/musicas/atualizacoes",
+      title: "Explorar atualizações",
+      description: "Veja os packs e as novidades do acervo.",
+      Icon: RefreshCw,
+    },
+    ...(latestMonth
+      ? [{
+          href: folderHref([latestMonth.slug]),
+          title: latestMonth.name,
+          description: "Último mês adicionado ao acervo.",
+          Icon: CalendarDays,
+        }]
+      : []),
+    {
+      href: "/musicas/artistas",
+      title: "Buscar por artista",
+      description: "Encontre faixas pelo nome do artista.",
+      Icon: Mic2,
+    },
+    {
+      href: "/como-baixar",
+      title: "Conhecer o Downloader",
+      description: "Organize seus downloads com o app BRS.",
+      Icon: MonitorDown,
+    },
+  ];
 
   if (bootLoading) {
     return <MusicasPageSkeleton />;
@@ -97,7 +127,42 @@ export function MusicasHubClient() {
         </div>
       </header>
 
-      <OctoberHalloweenPromo updatesHref="/musicas/atualizacoes/" />
+      <section
+        aria-labelledby="musicas-welcome-title"
+        className="overflow-hidden rounded-2xl border border-white/[0.09] bg-[linear-gradient(120deg,#121719,#0e1011_58%,#111411)] p-4 shadow-[0_20px_60px_-42px_rgba(96,205,255,0.35)] sm:p-6"
+      >
+        <div className="mb-4 flex items-start gap-3 sm:mb-5 sm:items-center sm:gap-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#60cdff]/20 bg-[#60cdff]/[0.08] text-[#8ad4ff]">
+            <Sparkles className="h-5 w-5" aria-hidden />
+          </span>
+          <div>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#8ad4ff]">Bem-vindo à BRS</p>
+            <h2 id="musicas-welcome-title" className="mt-1 text-xl font-extrabold tracking-tight text-white sm:text-2xl">Vamos começar?</h2>
+            <p className="mt-1 text-sm leading-relaxed text-white/55">Escolha por onde explorar: novidades, mês mais recente, artistas ou Downloader.</p>
+          </div>
+        </div>
+        <nav aria-label="Comece a explorar" className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          {startLinks.map(({ href, title, description, Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              prefetch={false}
+              className="group flex min-h-[76px] min-w-0 items-center gap-3 rounded-xl border border-white/[0.08] bg-black/20 px-3 py-3 transition hover:border-[#60cdff]/25 hover:bg-[#60cdff]/[0.045] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60cdff]/60"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#60cdff]/15 bg-[#60cdff]/[0.07] text-[#8ad4ff] transition group-hover:bg-[#60cdff]/[0.13]">
+                <Icon className="h-4 w-4" aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-bold text-white">{title}</span>
+                <span className="mt-1 block text-[11px] leading-snug text-white/45">{description}</span>
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-white/25 transition group-hover:translate-x-0.5 group-hover:text-[#8ad4ff]" aria-hidden />
+            </Link>
+          ))}
+        </nav>
+      </section>
+
+      <DecemberUpdatesPromo updatesHref="/musicas/atualizacoes/" />
 
       <MusicasProductionsSection />
 
