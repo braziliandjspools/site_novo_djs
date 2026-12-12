@@ -8,6 +8,7 @@ import {
   getResendFromEmail,
 } from "../resend-client";
 import { SITE_URL } from "../seo";
+import { getDownloaderReleaseManifest } from "../downloader-updates";
 
 export async function sendMercadoPagoAccessGrantedEmail(input: {
   to: string;
@@ -39,9 +40,12 @@ export async function sendMercadoPagoAccessGrantedEmail(input: {
   const accountUrl = `${SITE_URL || SITE_PRODUCTION_URL}/portal/conta`;
   const plansUrl = `${SITE_URL || SITE_PRODUCTION_URL}/plans`;
   const logoUrl = `${SITE_PRODUCTION_URL}/images/brs-logo.jpg`;
+  const downloaderUrl = getDownloaderReleaseManifest()?.downloadUrl ?? `${SITE_PRODUCTION_URL}/downloads`;
+  const whatsappGroupUrl = "https://chat.whatsapp.com/JD1kyYBePHp0IVc2TwNC1P";
   const isDeemix = plan?.serviceProduct === "deemix";
   const isAllavsoft = plan?.serviceProduct === "allavsoft";
   const isPlanChange = Boolean(input.planChange) && !isDeemix && !isAllavsoft;
+  const isVipAccess = !isDeemix && !isAllavsoft;
 
   const creditLabel = input.planChange?.creditBrl
     ? formatPlanAmountBrl(input.planChange.creditBrl)
@@ -113,6 +117,11 @@ export async function sendMercadoPagoAccessGrantedEmail(input: {
               : "",
             `Novo vencimento: ${formatDueDate(input.periodEnd)}`,
             "",
+            "Baixe o BRS Downloader para Windows:",
+            downloaderUrl,
+            "Entre no grupo de WhatsApp da BRS:",
+            whatsappGroupUrl,
+            "",
             `Acesse sua conta: ${accountUrl}`,
             "",
             `${SITE_NAME}.`,
@@ -127,6 +136,11 @@ export async function sendMercadoPagoAccessGrantedEmail(input: {
             `Plano: ${planLabel}`,
             `Duração: ${durationLabel}`,
             `Válido até: ${formatDueDate(input.periodEnd)}`,
+            "",
+            "Baixe o BRS Downloader para Windows:",
+            downloaderUrl,
+            "Entre no grupo de WhatsApp da BRS:",
+            whatsappGroupUrl,
             "",
             `Acesse sua conta: ${accountUrl}`,
             "",
@@ -193,6 +207,27 @@ export async function sendMercadoPagoAccessGrantedEmail(input: {
                         : `Válido até ${periodEndLabel}`
                     }</p>`;
 
+  const vipLinksBlock = isVipAccess
+    ? `<tr>
+            <td style="padding:0 24px 20px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#101010;border:1px solid rgba(255,255,255,0.08);border-radius:12px;">
+                <tr>
+                  <td style="padding:17px 18px 8px;">
+                    <p style="margin:0 0 5px;font-size:14px;font-weight:700;color:#fff;">Comece a usar seu acesso</p>
+                    <p style="margin:0;font-size:12px;line-height:1.5;color:#a3a3a3;">Instale o Downloader e acompanhe as novidades com a comunidade BRS.</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 18px 17px;">
+                    <a href="${escapeEmailHtml(downloaderUrl)}" style="display:inline-block;margin:0 7px 7px 0;background:#60cdff;color:#061018;text-decoration:none;font-weight:700;font-size:13px;padding:12px 16px;border-radius:9px;">Baixar BRS Downloader</a>
+                    <a href="${whatsappGroupUrl}" style="display:inline-block;margin:0 0 7px;background:#17251e;border:1px solid rgba(30,215,96,0.35);color:#7ee2a2;text-decoration:none;font-weight:700;font-size:13px;padding:11px 16px;border-radius:9px;">Entrar no grupo do WhatsApp</a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>`
+    : "";
+
   const html = `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -230,6 +265,7 @@ export async function sendMercadoPagoAccessGrantedEmail(input: {
               </table>
             </td>
           </tr>
+          ${vipLinksBlock}
           <tr>
             <td align="center" style="padding:4px 24px 28px;">
               <a href="${accountUrl}" style="display:inline-block;background:linear-gradient(180deg,#00B347,#009739);color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:14px 22px;border-radius:12px;">
