@@ -586,4 +586,15 @@ export const messagesEs = {
   changelogV050betaItem2: "Pantalla para elegir idioma en la primera apertura",
   changelogV050betaItem3: "Cambio de idioma en Ajustes, aplicado al instante",
   changelogV050betaItem4: "Textos revisados en toda la interfaz, incluidas las notificaciones",
+
+  // studio shell & settings tabs
+  navGroupTransfers: "Transferencias",
+  navGroupAccount: "Cuenta y app",
+  footerActiveSlots: "{active}/{max} activos",
+  footerIdle: "En espera",
+  footerFreeSpace: "{size} libres",
+  settingsTabGeneral: "General",
+  settingsTabDownloads: "Descargas",
+  settingsTabNetwork: "Red y horarios",
+  settingsTabAbout: "Acerca y app",
 } as const;

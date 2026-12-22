@@ -1,10 +1,9 @@
-import { ExternalLink, Loader2, WifiOff, X } from "lucide-react";
+import { HardDrive, Layers, Loader2, WifiOff, X } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useDownloadManager } from "../context/DownloadManagerContext";
 import { Button } from "../components/ui/Button";
 import { useToast } from "../components/ui/Toast";
-import { openPlatform } from "../lib/open-site";
 import { EmptyQueueState } from "../components/downloads/EmptyQueueState";
 import { QueueJobList } from "../components/downloads/QueueJobList";
 import { DownloadFinderToolbar } from "../components/downloads/DownloadFinderToolbar";
@@ -34,21 +33,20 @@ import type { DownloadJob } from "../lib/api/jobs";
 
 export type JobSection = "downloads" | "queue";
 
+const QUEUE_FILTERS: DownloadFinderFilter[] = ["all", "queued", "failed", "paused"];
+
 const SECTION_COPY: Record<
   JobSection,
   {
-    eyebrowKey: MessageKey;
     emptyKey: MessageKey;
     filter: (job: DownloadJob, activeJobIds: number[]) => boolean;
   }
 > = {
   downloads: {
-    eyebrowKey: "navDownloads",
     emptyKey: "jobsNoneFound",
     filter: () => true,
   },
   queue: {
-    eyebrowKey: "navQueue",
     emptyKey: "jobsNoneWaiting",
     filter: (job) => job.status === "PENDING" || job.status === "RECEIVED" || job.status === "FAILED",
   },
@@ -175,12 +173,6 @@ export function JobsSectionPage({ section }: JobsSectionPageProps) {
     [catalog, deferredQuery, statusFilter],
   );
 
-  const jobGroups = useMemo(
-    () => [{ key: "all", label: t("orgAllGroup"), jobs: filteredJobs }],
-    [filteredJobs, t],
-  );
-
-  // Limpa seleção de itens que saíram da lista visível.
   useEffect(() => {
     setSelectedIds((prev) => {
       if (prev.size === 0) return prev;
@@ -241,15 +233,11 @@ export function JobsSectionPage({ section }: JobsSectionPageProps) {
   const ids = () => selectedJobs.map((job) => job.id);
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0a0a0a]">
-        <div className="h-px bg-gradient-to-r from-white/40 via-white/10 to-transparent" />
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/55">
-            {t(copy.eyebrowKey)}
-          </p>
-          <p className="mt-1 text-sm text-zinc-400">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-3.5">
+      {/* Compact Telemetry & Action Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 text-[0.78rem] text-[var(--text-secondary)]">
+          <span className="font-medium text-zinc-300">
             {filteredJobs.length === 0
               ? t(copy.emptyKey)
               : t("jobsSummary", {
@@ -258,66 +246,56 @@ export function JobsSectionPage({ section }: JobsSectionPageProps) {
                   max: maxConcurrency,
                 })}
             {stressEnabled ? " · stress 500" : ""}
-          </p>
+          </span>
+
+          <span className="text-white/15" aria-hidden>
+            ·
+          </span>
+
+          <span className="inline-flex items-center gap-1.5 text-[var(--text-muted)]">
+            <Layers className="h-3.5 w-3.5" />
+            <span>{t("jobsSectionQueue")}:</span>
+            <strong className="font-mono-num text-[var(--accent)]">
+              {formatQueueLabel(liveQueueBytes, managerJobs, t("jobsNoSizeInfo"))}
+            </strong>
+          </span>
+
+          {isDownloads && diskSpace.availableBytes != null && (
+            <>
+              <span className="text-white/15" aria-hidden>
+                ·
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[var(--text-muted)]">
+                <HardDrive className="h-3.5 w-3.5" />
+                <strong className="font-mono-num text-zinc-200">
+                  {formatDiskSize(diskSpace.availableBytes)}
+                </strong>
+              </span>
+            </>
+          )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {hasActiveFlow ? (
-            <Button
-              variant="ghost"
-              className="!text-xs text-red-300 hover:bg-red-500/10 hover:text-red-200 sm:!text-sm"
-              disabled={cancelAllBusy}
-              onClick={() => void handleCancelAll()}
-            >
-              {cancelAllBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
-              {t("jobsActionCancelAll")}
-            </Button>
-          ) : null}
-          <Button variant="primary" className="text-xs sm:text-sm" onClick={() => void openPlatform()}>
-            <ExternalLink className="h-4 w-4" />
-            {t("commonOpenPlatform")}
+
+        {hasActiveFlow && (
+          <Button
+            variant="danger"
+            size="sm"
+            disabled={cancelAllBusy}
+            onClick={() => void handleCancelAll()}
+          >
+            {cancelAllBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-3.5 w-3.5" />}
+            {t("jobsActionCancelAll")}
           </Button>
-        </div>
-        </div>
+        )}
       </div>
 
-      {isDownloads && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-2xl border border-white/10 bg-[#0a0a0a] px-4 py-3">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
-              {t("jobsDiskAvailable")}
-            </p>
-            <p className="mt-1.5 text-lg font-bold tabular-nums text-white">
-              {diskSpace.availableBytes != null ? formatDiskSize(diskSpace.availableBytes) : "—"}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-[#0a0a0a] px-4 py-3">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
-              {t("jobsSectionQueue")}
-            </p>
-            <p className="mt-1.5 text-lg font-bold tabular-nums text-white">
-              {formatQueueLabel(liveQueueBytes, managerJobs, t("jobsNoSizeInfo"))}
-            </p>
-          </div>
-        </div>
-      )}
-
-      {isQueue && (
-        <div className="rounded-2xl border border-white/10 bg-[#0a0a0a] px-4 py-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
-            {t("jobsQueueEstimated")}
-          </p>
-          <p className="mt-1.5 text-lg font-bold tabular-nums text-white">
-            {formatQueueLabel(liveQueueBytes, managerJobs, t("jobsNoSizeInfo"))}
-          </p>
-        </div>
-      )}
-
+      {/* Single-Row Search & Segmented Status Filters */}
       <DownloadFinderToolbar
         query={query}
         onQueryChange={setQuery}
         filter={statusFilter}
         onFilterChange={setStatusFilter}
         counts={counts}
+        filters={isQueue ? QUEUE_FILTERS : undefined}
       />
 
       <BulkSelectionBar
@@ -334,68 +312,80 @@ export function JobsSectionPage({ section }: JobsSectionPageProps) {
         onClearSelection={clearSelection}
         onPause={() =>
           void runBulk(() => {
-            pauseJobs(ids().filter((id) => {
-              const job = selectedJobs.find((item) => item.id === id);
-              return job ? canBulkPause(job) : false;
-            }));
+            pauseJobs(
+              ids().filter((id) => {
+                const job = selectedJobs.find((item) => item.id === id);
+                return job ? canBulkPause(job) : false;
+              }),
+            );
           })
         }
         onResume={() =>
           void runBulk(() => {
-            resumeJobs(ids().filter((id) => {
-              const job = selectedJobs.find((item) => item.id === id);
-              return job ? canBulkResume(job) : false;
-            }));
+            resumeJobs(
+              ids().filter((id) => {
+                const job = selectedJobs.find((item) => item.id === id);
+                return job ? canBulkResume(job) : false;
+              }),
+            );
           })
         }
         onCancel={() =>
           void runBulk(() => {
-            cancelJobs(ids().filter((id) => {
-              const job = selectedJobs.find((item) => item.id === id);
-              return job ? canBulkCancel(job) : false;
-            }));
+            cancelJobs(
+              ids().filter((id) => {
+                const job = selectedJobs.find((item) => item.id === id);
+                return job ? canBulkCancel(job) : false;
+              }),
+            );
           })
         }
         onRetry={() =>
           void runBulk(() => {
-            retryJobs(ids().filter((id) => {
-              const job = selectedJobs.find((item) => item.id === id);
-              return job ? canBulkRetry(job) : false;
-            }));
+            retryJobs(
+              ids().filter((id) => {
+                const job = selectedJobs.find((item) => item.id === id);
+                return job ? canBulkRetry(job) : false;
+              }),
+            );
           })
         }
         onDismiss={() =>
           void runBulk(() => {
-            dismissJobs(ids().filter((id) => {
-              const job = selectedJobs.find((item) => item.id === id);
-              return job ? canBulkDismiss(job) : false;
-            }));
+            dismissJobs(
+              ids().filter((id) => {
+                const job = selectedJobs.find((item) => item.id === id);
+                return job ? canBulkDismiss(job) : false;
+              }),
+            );
           })
         }
       />
 
+      {/* Contextual Alerts */}
       {isDownloads && diskSpace.insufficientSpace && !isOffline && (
-        <p className="rounded-lg border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
+        <p className="rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 text-[0.82rem] text-amber-200">
           {diskSpace.insufficientSpace}
         </p>
       )}
 
       {isOffline && (
-        <p className="flex items-center gap-2 rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">
-          <WifiOff className="h-4 w-4 flex-shrink-0" />
+        <p className="flex items-center gap-2 rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-2.5 text-[0.82rem] text-red-200">
+          <WifiOff className="h-4 w-4 flex-shrink-0 text-red-400" />
           {t("commonOffline")}
         </p>
       )}
 
       {workerError && !isOffline && (
-        <p className="rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-400">{workerError}</p>
+        <p className="rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-2.5 text-[0.82rem] text-red-300">
+          {workerError}
+        </p>
       )}
 
+      {/* Active ZIP Compression Tasks */}
       {isDownloads && zipTasks.length > 0 && (
-        <div className="space-y-2.5">
-          <p className="px-0.5 text-xs font-bold uppercase tracking-[0.14em] text-zinc-400">
-            {t("jobsZipSection")}
-          </p>
+        <div className="space-y-2">
+          <p className="text-eyebrow px-0.5 text-[var(--text-muted)]">{t("jobsZipSection")}</p>
           {zipTasks.map((task) => (
             <ZipTaskRow
               key={task.id}
@@ -418,48 +408,45 @@ export function JobsSectionPage({ section }: JobsSectionPageProps) {
         </div>
       )}
 
+      {/* Track List */}
       {isDownloads && serverLoading && catalog.length === 0 && zipTasks.length === 0 ? (
         <div className="flex justify-center py-16">
-          <Loader2 className="h-8 w-8 animate-spin text-[#ffffff]" />
+          <Loader2 className="h-7 w-7 animate-spin text-[var(--accent)]" />
         </div>
       ) : filteredJobs.length === 0 ? (
         isDownloads && activeJobIds.length > 0 && !deferredQuery && statusFilter === "all" ? (
-          <p className="text-sm text-zinc-500">{t("jobsPreparingNext")}</p>
+          <p className="py-6 text-center text-sm text-[var(--text-muted)]">
+            {t("jobsPreparingNext")}
+          </p>
         ) : deferredQuery || statusFilter !== "all" ? (
-          <p className="rounded-lg border border-zinc-800 bg-[#181818]/80 px-4 py-8 text-center text-sm text-zinc-500">
+          <p className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] px-4 py-10 text-center text-[0.82rem] text-[var(--text-muted)]">
             {t("jobsNoMatch")}
           </p>
         ) : zipTasks.length > 0 ? null : (
           <EmptyQueueState offline={isOffline} />
         )
       ) : (
-        <div className="space-y-5">
-          {jobGroups.map((group) => (
-            <div key={group.key} className="space-y-2.5">
-              <QueueJobList
-                jobs={group.jobs}
-                activeJobIds={activeJobIds}
-                jobMetrics={jobMetrics}
-                showQueueActions={isQueue || isDownloads}
-                enableDragReorder={isQueue}
-                selectable
-                selectedIds={selectedIds}
-                onToggleSelect={toggleSelect}
-                onPause={pauseJob}
-                onResume={resumeJob}
-                onCancel={cancelJob}
-                onRetry={retryJob}
-                onDismiss={dismissJob}
-                onDownloadNow={downloadNow}
-                onMoveToTop={moveJobToTop}
-                onMoveUp={moveJobUp}
-                onMoveDown={moveJobDown}
-                onMoveToEnd={moveJobToEnd}
-                onReorder={reorderQueue}
-              />
-            </div>
-          ))}
-        </div>
+        <QueueJobList
+          jobs={filteredJobs}
+          activeJobIds={activeJobIds}
+          jobMetrics={jobMetrics}
+          showQueueActions={isQueue || isDownloads}
+          enableDragReorder={isQueue}
+          selectable
+          selectedIds={selectedIds}
+          onToggleSelect={toggleSelect}
+          onPause={pauseJob}
+          onResume={resumeJob}
+          onCancel={cancelJob}
+          onRetry={retryJob}
+          onDismiss={dismissJob}
+          onDownloadNow={downloadNow}
+          onMoveToTop={moveJobToTop}
+          onMoveUp={moveJobUp}
+          onMoveDown={moveJobDown}
+          onMoveToEnd={moveJobToEnd}
+          onReorder={reorderQueue}
+        />
       )}
     </div>
   );

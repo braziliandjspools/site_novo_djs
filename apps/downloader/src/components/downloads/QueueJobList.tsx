@@ -67,11 +67,15 @@ export function QueueJobList({
   }
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-1.5">
       {jobs.map((job) => (
         <div
           key={job.id}
-          className={dragOverId === job.id ? "rounded-2xl ring-1 ring-[#ffffff]/40" : undefined}
+          className={
+            dragOverId === job.id
+              ? "rounded-xl ring-1 ring-[var(--accent-border)]"
+              : undefined
+          }
         >
           <JobRow
             job={job}

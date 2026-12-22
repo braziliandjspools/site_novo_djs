@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Globe, Loader2 } from "lucide-react";
+import { ArrowRight, Globe, Loader2 } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { BrsLogo } from "../components/Branding/BrsLogo";
 import { LanguagePicker } from "../i18n/LanguagePicker";
@@ -30,34 +30,41 @@ export function LanguageOnboardingPage({ onConfirmed }: LanguageOnboardingPagePr
   }
 
   return (
-    <div className="auth-atmosphere relative flex h-screen flex-col items-center justify-center overflow-hidden px-6 text-center">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#ffffff]/40 to-transparent" />
-      <div className="relative z-10 w-full max-w-xl animate-fade-up">
-        <BrsLogo className="mx-auto mb-8 h-12 w-auto max-w-[260px] object-contain" />
+    <div className="auth-atmosphere relative flex h-screen flex-col items-center justify-center overflow-hidden px-6">
+      <div className="studio-card relative z-10 w-full max-w-xl overflow-hidden rounded-2xl animate-fade-up">
+        <div className="br-stripe-thin" />
+        <div className="px-7 pb-7 pt-8 text-center">
+          <BrsLogo className="mx-auto h-9 w-auto max-w-[210px] object-contain" />
 
-        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#ffffff]/25 bg-[#ffffff]/10 text-[#ffffff] shadow-[0_0_40px_rgba(29,185,84,0.15)]">
-          <Globe className="h-8 w-8" strokeWidth={1.75} />
+          <div className="mx-auto mt-6 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] ring-1 ring-[var(--accent-border)]">
+            <Globe className="h-6 w-6" strokeWidth={1.75} />
+          </div>
+
+          <h1 className="font-display mt-4 text-2xl font-bold tracking-tight text-white">
+            {preview("languageTitle")}
+          </h1>
+          <p className="mx-auto mt-2 max-w-md text-[0.84rem] leading-relaxed text-[var(--text-secondary)]">
+            {preview("languageSubtitle")}
+          </p>
+
+          <LanguagePicker
+            value={selected}
+            onChange={setSelected}
+            variant="cards"
+            disabled={saving}
+            className="mt-7 w-full"
+          />
+
+          <Button
+            disabled={saving}
+            className="mt-7 h-10 w-full max-w-xs"
+            onClick={() => void handleContinue()}
+          >
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {preview("languageContinue")}
+            {!saving && <ArrowRight className="h-4 w-4" />}
+          </Button>
         </div>
-
-        <h1 className="font-display text-3xl font-bold tracking-tight text-white">
-          {preview("languageTitle")}
-        </h1>
-        <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-zinc-500">
-          {preview("languageSubtitle")}
-        </p>
-
-        <LanguagePicker
-          value={selected}
-          onChange={setSelected}
-          variant="cards"
-          disabled={saving}
-          className="mt-8 w-full"
-        />
-
-        <Button disabled={saving} className="mt-8 w-full max-w-xs" onClick={() => void handleContinue()}>
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {preview("languageContinue")}
-        </Button>
       </div>
     </div>
   );

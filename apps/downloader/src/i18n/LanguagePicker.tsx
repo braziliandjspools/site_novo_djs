@@ -20,14 +20,12 @@ const FLAGS: Record<AppLocale, string> = {
   es: "🇪🇸",
 };
 
-/** Sigla curta usada na variante compacta. */
 const SHORT_LABELS: Record<AppLocale, string> = {
   "pt-BR": "PT",
   en: "EN",
   es: "ES",
 };
 
-/** Nome do idioma traduzido para o idioma atual da interface. */
 const NAME_KEYS: Record<AppLocale, MessageKey> = {
   "pt-BR": "languagePortuguese",
   en: "languageEnglish",
@@ -52,10 +50,10 @@ export function LanguagePicker({
         onChange={(event) => {
           if (isAppLocale(event.target.value)) onChange(event.target.value);
         }}
-        className={`rounded-lg border border-white/[0.08] bg-[#121212] px-3 py-2 text-sm text-white outline-none transition-colors focus:border-[#ffffff]/50 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+        className={`studio-input rounded-xl px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-55 ${className}`}
       >
         {APP_LOCALES.map((option) => (
-          <option key={option} value={option}>
+          <option key={option} value={option} className="bg-[#13171f] text-white">
             {LOCALE_LABELS[option]}
           </option>
         ))}
@@ -68,7 +66,7 @@ export function LanguagePicker({
       <div
         role="group"
         aria-label={t("languageChooseLanguage")}
-        className={`inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-black/40 p-1 backdrop-blur-sm ${className}`}
+        className={`inline-flex items-center gap-0.5 rounded-xl border border-white/[0.09] bg-[#0d1015]/85 p-1 backdrop-blur-md ${className}`}
       >
         {APP_LOCALES.map((option) => {
           const active = option === value;
@@ -80,10 +78,10 @@ export function LanguagePicker({
               aria-pressed={active}
               title={LOCALE_LABELS[option]}
               onClick={() => onChange(option)}
-              className={`rounded-md px-2.5 py-1 text-[11px] font-bold tracking-wide transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+              className={`rounded-lg px-2.5 py-1 text-[11px] font-bold tracking-wide transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${
                 active
-                  ? "bg-[#ffffff]/15 text-[#ffffff] ring-1 ring-[#ffffff]/35"
-                  : "text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200"
+                  ? "bg-[var(--accent-soft)] text-[var(--accent)] ring-1 ring-[var(--accent-border)]"
+                  : "text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-white"
               }`}
             >
               {SHORT_LABELS[option]}
@@ -110,21 +108,27 @@ export function LanguagePicker({
             aria-checked={active}
             disabled={disabled}
             onClick={() => onChange(option)}
-            className={`flex flex-col items-center gap-2 rounded-2xl border px-4 py-5 text-center transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60 ${
+            className={`group flex flex-col items-center gap-2 rounded-2xl border px-4 py-5 text-center transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-55 ${
               active
-                ? "border-[#ffffff]/55 bg-[#ffffff]/12 shadow-[0_12px_36px_rgba(29,185,84,0.12)] scale-[1.02]"
-                : "border-white/[0.08] bg-[#181818]/80 hover:border-white/20 hover:bg-[#1f1f1f] hover:-translate-y-0.5"
+                ? "border-[var(--accent-border)] bg-[var(--accent-soft)] shadow-[0_12px_32px_rgba(30,215,96,0.1)]"
+                : "border-white/[0.07] bg-[var(--bg-surface)] hover:border-white/[0.16] hover:bg-[var(--bg-elevated)]"
             }`}
           >
-            <span className="text-3xl leading-none" aria-hidden>
+            <span className="text-2xl leading-none" aria-hidden>
               {FLAGS[option]}
             </span>
             <span className={`text-sm font-bold ${active ? "text-white" : "text-zinc-200"}`}>
               {LOCALE_LABELS[option]}
             </span>
-            <span className="text-[11px] text-zinc-500">{t(NAME_KEYS[option])}</span>
-            <span className={`mt-1 h-4 ${active ? "text-[#ffffff]" : "text-transparent"}`}>
-              <Check className="h-4 w-4" strokeWidth={2.5} />
+            <span className="text-[11px] text-[var(--text-muted)]">{t(NAME_KEYS[option])}</span>
+            <span
+              className={`mt-1 flex h-5 w-5 items-center justify-center rounded-full transition-colors ${
+                active
+                  ? "bg-[var(--accent)] text-[#06110a]"
+                  : "border border-white/10 text-transparent"
+              }`}
+            >
+              <Check className="h-3 w-3" strokeWidth={3} />
             </span>
           </button>
         );

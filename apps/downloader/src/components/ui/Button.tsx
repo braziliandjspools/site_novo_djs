@@ -1,25 +1,33 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+type ButtonSize = "sm" | "md";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
+  size?: ButtonSize;
   children: ReactNode;
 };
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "border border-[#1db954]/70 bg-[#1db954] text-[#07120a] shadow-[0_8px_24px_rgba(29,185,84,0.18)] hover:border-[#1ed760] hover:bg-[#1ed760] active:bg-[#19c653] disabled:hover:bg-[#1db954]",
+    "bg-[var(--accent)] text-[#06110a] font-bold shadow-[0_6px_18px_rgba(30,215,96,0.2)] hover:bg-[var(--accent-hover)] active:scale-[0.985] disabled:hover:bg-[var(--accent)] disabled:shadow-none",
   secondary:
-    "border border-white/10 bg-white/[0.035] text-white hover:border-[#1db954]/40 hover:bg-[#1db954]/10 hover:text-[#1ed760] active:bg-[#1db954]/15 disabled:opacity-50",
+    "border border-white/[0.1] bg-white/[0.045] text-[var(--text-primary)] hover:border-white/[0.2] hover:bg-white/[0.08] active:scale-[0.985] disabled:opacity-50",
   ghost:
-    "text-white/70 hover:bg-[#1db954]/10 hover:text-[#1ed760] active:bg-[#1db954]/15 disabled:opacity-50",
+    "text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-white active:scale-[0.985] disabled:opacity-50",
   danger:
-    "border border-red-400/30 bg-[#3a2020] text-[#ffb3ba] hover:bg-[#4a2828] active:bg-[#5a3030] disabled:opacity-50",
+    "border border-red-500/30 bg-red-500/10 text-red-300 hover:border-red-500/45 hover:bg-red-500/16 active:scale-[0.985] disabled:opacity-50",
+};
+
+const sizeClasses: Record<ButtonSize, string> = {
+  sm: "h-8 rounded-lg px-2.5 text-[0.76rem] gap-1.5",
+  md: "h-9 rounded-xl px-3.5 text-[0.82rem] gap-2",
 };
 
 export function Button({
   variant = "primary",
+  size = "md",
   className = "",
   children,
   type = "button",
@@ -28,7 +36,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-[var(--radius-md)] px-3.5 py-2 text-[0.8125rem] font-medium tracking-[0] transition-[background,border-color,color] duration-120 disabled:cursor-not-allowed disabled:opacity-50 ${variantClasses[variant]} ${className}`}
+      className={`inline-flex items-center justify-center font-semibold tracking-[-0.01em] transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-55 ${sizeClasses[size]} ${variantClasses[variant]} ${className}`}
       {...props}
     >
       {children}

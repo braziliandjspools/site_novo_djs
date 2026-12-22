@@ -1,41 +1,99 @@
 import { useMemo, useState } from "react";
-import { Activity } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useDownloadManager } from "../../context/DownloadManagerContext";
 import { useLocale } from "../../i18n/LocaleContext";
-import { countFinderJobs } from "../../lib/download/job-finder";
-import { DownloadStatusCounts } from "./DownloadFinderToolbar";
+import { filterFinderJobs, type DownloadFinderFilter } from "../../lib/download/job-finder";
+import { DownloadFinderToolbar } from "./DownloadFinderToolbar";
 import { JobRow } from "./JobRow";
+import type { AppRoute } from "../layout/Sidebar";
 
-export function HomeActivity() {
+type HomeActivityProps = {
+  onNavigate?: (route: AppRoute) => void;
+};
+
+const HOME_FILTERS: DownloadFinderFilter[] = ["all", "downloading", "queued", "failed"];
+
+export function HomeActivity({ onNavigate }: HomeActivityProps) {
   const { t } = useLocale();
-  const { jobs, activeJobIds, jobMetrics, pauseJob, resumeJob, retryJob } = useDownloadManager();
+  const { jobs, activeJobIds, jobMetrics, pauseJob, resumeJob, retryJob, cancelJob } =
+    useDownloadManager();
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<DownloadFinderFilter>("all");
   const [expanded, setExpanded] = useState(false);
-  const counts = useMemo(() => countFinderJobs(jobs), [jobs]);
-  const ordered = useMemo(() => [...jobs].filter((job) => job.status !== "CANCELLED").sort((a, b) => {
-    const active = Number(activeJobIds.includes(b.id)) - Number(activeJobIds.includes(a.id));
-    return active || (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0);
-  }), [jobs, activeJobIds]);
-  const visible = ordered.slice(0, expanded ? 30 : 4);
+
+  const result = useMemo(() => filterFinderJobs(jobs, { query, filter }), [jobs, query, filter]);
+
+  const ordered = useMemo(
+    () =>
+      [...result.visible].sort((a, b) => {
+        const active = Number(activeJobIds.includes(b.id)) - Number(activeJobIds.includes(a.id));
+        return active || (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0);
+      }),
+    [result.visible, activeJobIds],
+  );
+
+  const visible = ordered.slice(0, expanded ? 20 : 6);
+
   return (
-    <section className="studio-activity rounded-2xl border border-white/10 bg-[var(--bg-card)] p-5">
-      <div className="mb-5 flex items-center justify-between gap-3">
+    <section className="studio-card flex flex-col rounded-2xl p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-eyebrow text-[var(--accent)]">{t("homeRecentActivity")}</p>
-          <h2 className="mt-1 text-xl font-semibold text-white">{t("homeRecentTitle")}</h2>
+          <h2 className="font-display mt-0.5 text-[0.98rem] font-bold text-white">
+            {t("homeRecentTitle")}
+          </h2>
         </div>
-        <Activity className="h-5 w-5 text-[var(--accent)]" aria-hidden />
+
+        {onNavigate && (
+          <button
+            type="button"
+            onClick={() => onNavigate("downloads")}
+            className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[0.76rem] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-white/[0.06] hover:text-white"
+          >
+            {t("homeViewFullQueue")}
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
-      <DownloadStatusCounts counts={counts} />
-      <div className="mt-4 space-y-2">
-        {visible.map(job => (
-          <JobRow key={job.id} job={job} isActive={activeJobIds.includes(job.id)} metrics={jobMetrics[job.id]}
-            onPause={() => pauseJob(job.id)} onResume={() => resumeJob(job.id)} onRetry={() => retryJob(job.id)} />
+
+      <DownloadFinderToolbar
+        query={query}
+        onQueryChange={setQuery}
+        filter={filter}
+        onFilterChange={setFilter}
+        counts={result.counts}
+        filters={HOME_FILTERS}
+        hideSearch={jobs.length < 6}
+      />
+
+      <div className="mt-3.5 space-y-1.5">
+        {visible.map((job) => (
+          <JobRow
+            key={job.id}
+            job={job}
+            isActive={activeJobIds.includes(job.id)}
+            metrics={jobMetrics[job.id]}
+            onPause={() => pauseJob(job.id)}
+            onResume={() => resumeJob(job.id)}
+            onRetry={() => retryJob(job.id)}
+            onCancel={() => cancelJob(job.id)}
+          />
         ))}
-        {!visible.length && <p className="rounded-xl border border-dashed border-white/10 px-4 py-10 text-center text-sm text-zinc-400">{t("homeNoItems")}</p>}
+
+        {!visible.length && (
+          <div className="rounded-xl border border-dashed border-white/[0.08] bg-black/20 px-4 py-10 text-center text-[0.82rem] text-[var(--text-muted)]">
+            {t("homeNoItems")}
+          </div>
+        )}
       </div>
-      {ordered.length > 4 && (
-        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}
-          className="mt-4 rounded-lg px-3 py-2 text-sm font-semibold text-[var(--accent)] hover:bg-white/5">
+
+      {ordered.length > 6 && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
+          className="mt-3 self-start rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--accent)] transition-colors hover:bg-[var(--accent-soft)]"
+        >
           {t(expanded ? "homeActivityLess" : "homeActivityMore")} ({visible.length}/{ordered.length})
         </button>
       )}

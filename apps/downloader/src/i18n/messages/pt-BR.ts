@@ -588,4 +588,15 @@ export const messagesPtBR = {
   changelogV050betaItem2: "Tela de escolha de idioma na primeira abertura",
   changelogV050betaItem3: "Troca de idioma em Configurações, aplicada na hora",
   changelogV050betaItem4: "Textos revisados em toda a interface, incluindo notificações",
+
+  // studio shell & settings tabs
+  navGroupTransfers: "Transferências",
+  navGroupAccount: "Conta e app",
+  footerActiveSlots: "{active}/{max} ativos",
+  footerIdle: "Em espera",
+  footerFreeSpace: "{size} livres",
+  settingsTabGeneral: "Geral",
+  settingsTabDownloads: "Downloads",
+  settingsTabNetwork: "Rede e horários",
+  settingsTabAbout: "Sobre e app",
 } as const;
