@@ -126,8 +126,8 @@ function AuthenticatedApp() {
 
   if (folderConfigured === null) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[var(--background)]">
-        <Loader2 className="h-8 w-8 animate-spin text-[#1db954]" />
+      <div className="flex h-screen items-center justify-center bg-[var(--bg-canvas)]">
+        <Loader2 className="h-7 w-7 animate-spin text-[var(--accent)]" />
       </div>
     );
   }
@@ -168,8 +168,8 @@ function AuthenticatedApp() {
 
 function LoadingScreen() {
   return (
-    <div className="flex h-screen items-center justify-center bg-[var(--background)]">
-      <Loader2 className="h-8 w-8 animate-spin text-[#1db954]" />
+    <div className="flex h-screen items-center justify-center bg-[var(--bg-canvas)]">
+      <Loader2 className="h-7 w-7 animate-spin text-[var(--accent)]" />
     </div>
   );
 }

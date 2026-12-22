@@ -533,4 +533,15 @@ export const messagesEn = {
   changelogV050betaItem2: "Language picker on first launch",
   changelogV050betaItem3: "Switch languages in Settings, applied instantly",
   changelogV050betaItem4: "Copy reviewed across the whole interface, notifications included",
+
+  // studio shell & settings tabs
+  navGroupTransfers: "Transfers",
+  navGroupAccount: "Account & app",
+  footerActiveSlots: "{active}/{max} active",
+  footerIdle: "Idle",
+  footerFreeSpace: "{size} free",
+  settingsTabGeneral: "General",
+  settingsTabDownloads: "Downloads",
+  settingsTabNetwork: "Network & schedule",
+  settingsTabAbout: "About & app",
 } as const;

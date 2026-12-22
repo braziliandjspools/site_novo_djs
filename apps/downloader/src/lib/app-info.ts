@@ -1,10 +1,10 @@
 import type { MessageKey } from "../i18n/translate";
 
 /** Versões exibidas em Configurações → Sobre. Atualize junto com package.json / tauri.conf / Cargo.toml. */
-export const WEBUI_VERSION = "1.0.17";
-export const APP_CORE_VERSION = "1.0.17";
+export const WEBUI_VERSION = "1.0.37";
+export const APP_CORE_VERSION = "1.0.37";
 /** Versão do compilador Rust usada no build do núcleo nativo. */
-export const RUSTC_VERSION = "1.98.1";
+export const RUSTC_VERSION = "1.95.0";
 
 export type ChangelogEntry = {
   version: string;
@@ -16,6 +16,16 @@ export type ChangelogEntry = {
 };
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.0.37",
+    date: "2026-12-22",
+    items: [
+      "Interface Studio DJ Moderno reescrita com paleta grafite unificada e verde BRS consistente",
+      "Nova barra fixa de telemetria no rodapé com conexão, slots ativos, velocidade ao vivo, espaço em disco e atalho de pasta",
+      "Linhas de faixa compactas com barra de progresso única, filtros sem repetição e ações integradas no histórico",
+      "Configurações reorganizadas em 4 abas (Geral, Downloads, Rede e horários, Sobre e app) com switches acessíveis",
+    ],
+  },
   {
     version: "1.0.17",
     date: "2026-09-28",

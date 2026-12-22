@@ -1,12 +1,10 @@
-import { ExternalLink, FolderOpen, Loader2, RotateCcw, Trash2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { Button } from "../components/ui/Button";
 import { JobRow } from "../components/downloads/JobRow";
 import { DownloadFinderToolbar } from "../components/downloads/DownloadFinderToolbar";
 import { BulkSelectionBar } from "../components/downloads/BulkSelectionBar";
 import { useServerJobs } from "../hooks/useServerJobs";
 import { createJob, retryJob } from "../lib/api/jobs";
-import { openPlatform } from "../lib/open-site";
 import { openDownloadDir } from "../lib/native/download";
 import { useAuth } from "../context/AuthContext";
 import { useDownloadManager } from "../context/DownloadManagerContext";
@@ -17,6 +15,8 @@ import {
   type DownloadFinderFilter,
 } from "../lib/download/job-finder";
 import { useLocale } from "../i18n/LocaleContext";
+
+const HISTORY_FILTERS: DownloadFinderFilter[] = ["all", "completed", "failed"];
 
 export function HistoryPage() {
   const { t } = useLocale();
@@ -44,11 +44,6 @@ export function HistoryPage() {
   const { visible: filteredJobs, counts } = useMemo(
     () => filterFinderJobs(historyJobs, { query: deferredQuery, filter: statusFilter }),
     [deferredQuery, historyJobs, statusFilter],
-  );
-
-  const jobGroups = useMemo(
-    () => [{ key: "all", label: t("orgAllGroup"), jobs: filteredJobs }],
-    [filteredJobs, t],
   );
 
   useEffect(() => {
@@ -128,26 +123,14 @@ export function HistoryPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#1db954]">
-            {t("historyTitle")}
-          </p>
-          <p className="mt-1 text-sm text-zinc-500">{t("historySubtitle")}</p>
-        </div>
-        <Button variant="secondary" className="text-xs sm:text-sm" onClick={() => void openPlatform()}>
-          <ExternalLink className="h-4 w-4" />
-          {t("commonOpenPlatform")}
-        </Button>
-      </div>
-
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-3.5">
       <DownloadFinderToolbar
         query={query}
         onQueryChange={setQuery}
         filter={statusFilter}
         onFilterChange={setStatusFilter}
         counts={counts}
+        filters={HISTORY_FILTERS}
       />
 
       <BulkSelectionBar
@@ -194,67 +177,35 @@ export function HistoryPage() {
         }}
       />
 
-      {error && <p className="rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-400">{error}</p>}
+      {error && (
+        <p className="rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-2.5 text-[0.82rem] text-red-300">
+          {error}
+        </p>
+      )}
 
       {loading ? (
         <div className="flex justify-center py-16">
-          <Loader2 className="h-8 w-8 animate-spin text-[#1db954]" />
+          <Loader2 className="h-7 w-7 animate-spin text-[var(--accent)]" />
         </div>
       ) : filteredJobs.length === 0 ? (
-        <p className="rounded-lg border border-zinc-800 bg-[#181818]/80 px-4 py-8 text-center text-sm text-zinc-500">
+        <p className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] px-4 py-12 text-center text-[0.82rem] text-[var(--text-muted)]">
           {historyJobs.length === 0 ? t("historyEmptyList") : t("jobsNoMatch")}
         </p>
       ) : (
-        <div className="space-y-5">
-          {jobGroups.map((group) => (
-            <div key={group.key} className="space-y-2">
-              {group.jobs.map((job) => (
-                <div key={job.id} className="space-y-2">
-                  <JobRow
-                    job={job}
-                    isActive={false}
-                    selectable
-                    selected={selectedIds.has(job.id)}
-                    onToggleSelect={() => toggleSelect(job.id)}
-                    onRetry={job.status === "FAILED" ? () => void handleRedownload(job.id) : undefined}
-                    onDismiss={
-                      job.status === "FAILED" || job.status === "COMPLETED"
-                        ? () => void handleDismiss(job.id)
-                        : undefined
-                    }
-                  />
-                  <div className="flex flex-wrap gap-2 px-1">
-                    <Button
-                      variant="secondary"
-                      className="!h-8 !px-3 !text-[11px]"
-                      disabled={busyId === job.id}
-                      onClick={() => void handleOpenFolder()}
-                    >
-                      <FolderOpen className="h-3.5 w-3.5" />
-                      {t("jobsActionOpenFolder")}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      className="!h-8 !px-3 !text-[11px]"
-                      disabled={busyId === job.id}
-                      onClick={() => void handleRedownload(job.id)}
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      {t("historyRetry")}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      className="!h-8 !px-3 !text-[11px] text-zinc-400"
-                      disabled={busyId === job.id}
-                      onClick={() => void handleDismiss(job.id)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      {t("jobsRemoveFromHistory")}
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
+        <div className="space-y-1.5">
+          {filteredJobs.map((job) => (
+            <JobRow
+              key={job.id}
+              job={job}
+              isActive={false}
+              busy={busyId === job.id}
+              selectable
+              selected={selectedIds.has(job.id)}
+              onToggleSelect={() => toggleSelect(job.id)}
+              onOpenFolder={() => void handleOpenFolder()}
+              onRedownload={() => void handleRedownload(job.id)}
+              onDismiss={() => void handleDismiss(job.id)}
+            />
           ))}
         </div>
       )}
