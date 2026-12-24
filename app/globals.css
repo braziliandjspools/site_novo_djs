@@ -1704,3 +1704,28 @@ button {
     letter-spacing: .11em;
   }
 }
+
+@keyframes brs-snowfall {
+  0% {
+    transform: translate3d(0, -10px, 0);
+  }
+  50% {
+    transform: translate3d(12px, 120px, 0);
+  }
+  100% {
+    transform: translate3d(-8px, 260px, 0);
+  }
+}
+
+.brs-snowflake {
+  will-change: transform;
+  animation: brs-snowfall linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brs-snowflake {
+    animation: none;
+    display: none;
+  }
+}
+

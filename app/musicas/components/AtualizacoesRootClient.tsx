@@ -14,7 +14,6 @@ import {
   Music2,
   Play,
   RefreshCw,
-  Sparkles,
 } from "lucide-react";
 import type { VipMusicCatalogItem, VipMusicFolder } from "../../lib/vip-music-catalog";
 import type { VipMusicHomeSnapshot } from "../../lib/vip-music-home";
@@ -24,26 +23,19 @@ import {
   parseMonthStatus,
   slugifyFolderName,
 } from "../../lib/vip-music-slugs";
-import { formatStyleNameForDisplay } from "../../lib/style-display";
 import {
   clearMusicasCache,
   fetchMusicasJson,
   peekMusicasCache,
   prefetchMusicasJson,
 } from "../lib/musicas-fetch-cache";
-import {
-  getContinueListening,
-  getRecentFolders,
-  type ContinueListening,
-  type RecentFolder,
-} from "../lib/music-library-storage";
 import { monthsReadKey } from "../lib/read-state";
 import { useNewFolderHighlights } from "../lib/use-new-folder-highlights";
 import { autoSyncDriveOnEnter, readLastAutoSync } from "../lib/auto-drive-sync";
+import { AtualizacoesNatalBanner } from "./AtualizacoesNatalBanner";
 import { AtualizacoesSyncNotice } from "./AtualizacoesSyncNotice";
 import { GoogleDriveFolderButton } from "./GoogleDriveFolderButton";
 import { MusicasCenterLoading } from "./MusicasSkeletons";
-import { MusicLibraryShelf, MusicLibraryTile } from "./MusicLibraryTiles";
 import { VipUpgradeBanner } from "../VipUpgradeGate";
 import { useMusicasSession } from "./MusicasSessionContext";
 import { useMusicasToast } from "./MusicasToast";
@@ -219,8 +211,6 @@ export function AtualizacoesRootClient() {
   const [loading, setLoading] = useState(!cachedTree?.folders?.length);
   const [error, setError] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<string | null>(() => readLastAutoSync());
-  const [continueItem, setContinueItem] = useState<ContinueListening | null>(null);
-  const [recent, setRecent] = useState<RecentFolder[]>([]);
   const [catalogView, setCatalogView] = useState<"grid" | "list">("grid");
 
   const handlePrefetchRoute = useCallback(
@@ -276,10 +266,6 @@ export function AtualizacoesRootClient() {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      await Promise.resolve();
-      if (cancelled) return;
-      setContinueItem(getContinueListening());
-      setRecent(getRecentFolders());
       const result = await autoSyncDriveOnEnter();
       if (cancelled) return;
       if (result?.syncedAt) setUpdatedAt(result.syncedAt);
@@ -314,6 +300,13 @@ export function AtualizacoesRootClient() {
 
   return (
     <div className="music-updates-page w-full">
+      {/* Banner natalino com neve leve acima do cabeçalho principal */}
+      <AtualizacoesNatalBanner
+        rootFolderId={rootFolderId}
+        hasVip={hasVip}
+        onDriveBlocked={handleDriveBlocked}
+      />
+
       {/* Cabeçalho estúdio moderno — acesso direto à pasta inteira no Google Drive */}
       <header className="mb-5 overflow-hidden rounded-2xl border border-white/[0.07] bg-[linear-gradient(145deg,#13171f_0%,#0e1116_65%,#0c0f13_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
         <div className="flex flex-col gap-4 px-4 py-5 sm:px-6 sm:py-6 lg:flex-row lg:items-end lg:justify-between">
@@ -440,43 +433,6 @@ export function AtualizacoesRootClient() {
           </p>
         ) : null}
       </section>
-
-      {continueItem ? (
-        <MusicLibraryShelf title="Continuar ouvindo">
-          <Link
-            href={continueItem.href}
-            prefetch={false}
-            className="group flex w-[min(100%,300px)] flex-shrink-0 items-center gap-3 rounded-xl border border-white/[0.07] bg-[#111419] p-2.5 transition-all duration-150 hover:border-white/20 hover:bg-[#161a21]"
-          >
-            <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-[#01ff95]/12 text-[#01ff95]">
-              <Disc3 className="h-5 w-5" aria-hidden />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-bold text-white transition-colors group-hover:text-[#01ff95]">
-                {continueItem.title}
-              </span>
-              <span className="mt-0.5 block truncate text-[11px] text-white/50">
-                {continueItem.artist || formatStyleNameForDisplay(continueItem.styleName)}
-              </span>
-            </span>
-          </Link>
-        </MusicLibraryShelf>
-      ) : null}
-
-      {recent.length > 0 ? (
-        <MusicLibraryShelf title="Visitadas recentemente">
-          {recent.map((folder, index) => (
-            <MusicLibraryTile
-              key={folder.href}
-              href={folder.href}
-              title={folder.name}
-              index={index + 3}
-              size="shelf"
-              icon={Sparkles}
-            />
-          ))}
-        </MusicLibraryShelf>
-      ) : null}
     </div>
   );
 }
