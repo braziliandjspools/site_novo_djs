@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ArrowLeft, ChevronRight, Download, Home, Loader2, MonitorDown, Pause, Play } from "lucide-react";
 import type { PreviewTrack } from "../../lib/google-drive";
-import { formatBytes } from "../../lib/format-bytes";
 import type { VipMusicCatalogItem, VipMusicFolder } from "../../lib/vip-music-catalog";
 import { VIP_MUSIC_TRACKS_PAGE_SIZE } from "../../lib/vip-music-catalog";
 import {
@@ -33,7 +32,7 @@ import { AtualizacoesFolderBanner } from "./AtualizacoesFolderBanner";
 import { AtualizacoesMonthFooterNav } from "./AtualizacoesMonthFooterNav";
 import { AtualizacoesDriveSyncButton } from "./AtualizacoesDriveSyncButton";
 import { AtualizacoesMonthHero } from "./AtualizacoesMonthHero";
-import { PackHero, type PackHeroStat } from "./PackHero";
+import { GoogleDriveFolderButton } from "./GoogleDriveFolderButton";
 import { StyleFolderLinks } from "./StyleFolderLinks";
 import { BrowserPackDownloadConfirm } from "./BrowserPackDownloadConfirm";
 import { CopyPackLinkButton } from "./CopyPackLinkButton";
@@ -98,20 +97,6 @@ function resolveUrl(
 
 async function triggerTrackDownload(track: PreviewTrack) {
   startBrowserTrackDownload(track);
-}
-
-function formatUpdatedLabel(iso: string | null | undefined): string | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  const now = new Date();
-  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const startThat = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const diffDays = Math.round((startToday.getTime() - startThat.getTime()) / 86_400_000);
-  if (diffDays <= 0) return "Atualizado hoje";
-  if (diffDays === 1) return "Atualizado ontem";
-  if (diffDays < 7) return `Atualizado há ${diffDays} dias`;
-  return `Atualizado em ${date.toLocaleDateString("pt-BR")}`;
 }
 
 export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseClientProps) {
@@ -537,32 +522,13 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
       (monthBannerUrl || isMonthFolderName(data.folderName)),
   );
 
-  const packStats = useMemo((): PackHeroStat[] => {
-    if (!showingTracks) return [];
-    const stats: PackHeroStat[] = [
-      {
-        label: `${directTracks.length} ${directTracks.length === 1 ? "faixa" : "faixas"}`,
-      },
-      {
-        label: hasVip ? "Premium ativo" : "Só navegação",
-        accent: hasVip,
-      },
-    ];
-    const latest = directTracks.reduce<string | null>((best, track) => {
-      const stamp = track.modifiedAt;
-      if (!stamp) return best;
-      if (!best || stamp > best) return stamp;
-      return best;
-    }, null);
-    const updated = formatUpdatedLabel(latest);
-    if (updated) stats.push({ label: updated });
-
-    const totalBytes = directTracks.reduce((sum, track) => sum + (track.sizeBytes ?? 0), 0);
-    const sizeLabel = formatBytes(totalBytes);
-    if (sizeLabel !== "—") stats.push({ label: sizeLabel });
-
-    return stats;
-  }, [directTracks, hasVip, showingTracks]);
+  const handleDriveBlocked = useCallback(() => {
+    if (!authenticated) {
+      openLogin();
+      return;
+    }
+    showToast("Plano VIP necessário para abrir a pasta no Google Drive.", "error");
+  }, [authenticated, openLogin, showToast]);
 
   const handlePackPlay = useCallback(async () => {
     if (!data || !playbackEnabled || playBusy || directTracks.length === 0) return;
@@ -800,13 +766,6 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
             </span>
           </span>
         )}
-        {data && !showingTracks ? (
-          <CopyPackLinkButton
-            slugSegments={slugSegments}
-            label={`Copiar link de ${currentTitle}`}
-            className="ml-auto !h-8 !w-8 shrink-0 !rounded-md"
-          />
-        ) : null}
       </nav>
 
       {isOctober2026Folder ? (
@@ -830,13 +789,30 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
 
 
 
-      {data && !showingTracks && slugSegments.length === 1 ? (
+      {data && !showingTracks ? (
         <AtualizacoesMonthHero
           folderName={data.folderName}
           itemCount={heroCount}
           hasVip={hasVip}
           mode={heroMode}
           coverUrl={data.coverUrl}
+          actions={
+            <>
+              <GoogleDriveFolderButton
+                folderId={data.folderId}
+                canAccess={downloadEnabled}
+                label="Abrir pasta inteira no Google Drive"
+                variant="primary"
+                onBlocked={handleDriveBlocked}
+                className="h-10 px-4 text-xs sm:text-[13px]"
+              />
+              <CopyPackLinkButton
+                slugSegments={slugSegments}
+                label={`Copiar link de ${currentTitle}`}
+                className="!h-10 !w-10 !rounded-lg"
+              />
+            </>
+          }
         />
       ) : null}
 
@@ -880,6 +856,7 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
             folders={data.items}
             slugSegments={slugSegments}
             newFolderIds={newChildIds}
+            canOpenDrive={downloadEnabled}
           />
           <AtualizacoesMonthFooterNav
             monthSlug={monthSlug}
@@ -914,6 +891,7 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
               folders={data.items}
               slugSegments={slugSegments}
               newFolderIds={newChildIds}
+              canOpenDrive={downloadEnabled}
             />
           ) : null}
           {directTracks.length > 0 && (
@@ -1007,16 +985,16 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
             ) : null}
             <section
               aria-label="Ações da pasta"
-              className="flex flex-col gap-3 rounded-lg border border-white/[0.06] bg-[#16191e] px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4"
+              className="flex flex-col gap-3.5 rounded-2xl border border-white/[0.07] bg-[linear-gradient(145deg,#13171f_0%,#0e1116_65%,#0c0f13_100%)] px-4 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] sm:flex-row sm:items-center sm:justify-between sm:px-5"
             >
-              <div className="flex min-w-0 items-center gap-3">
+              <div className="flex min-w-0 items-center gap-3.5">
                 {directTracks.length > 0 && playbackEnabled ? (
                   <button
                     type="button"
                     onClick={() => void handlePackPlay()}
                     disabled={playBusy}
                     aria-label={packPlaying ? "Pausar pasta" : "Tocar pasta"}
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#01ff95] text-black transition-transform duration-150 hover:scale-105 active:scale-95 disabled:cursor-wait disabled:opacity-60"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#01ff95] text-[#05100a] shadow-[0_8px_20px_-6px_rgba(1,255,149,0.55)] transition-transform duration-150 hover:scale-105 active:scale-95 disabled:cursor-wait disabled:opacity-60"
                   >
                     {playBusy ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -1028,10 +1006,10 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
                   </button>
                 ) : null}
                 <div className="min-w-0">
-                  <h1 className="truncate text-base font-bold tracking-tight text-white sm:text-lg" title={currentTitle}>
+                  <h1 className="truncate font-display text-lg font-extrabold tracking-[-0.025em] text-white sm:text-xl" title={currentTitle}>
                     {currentTitle}
                   </h1>
-                  <p className="text-[11px] tabular-nums text-white/45">
+                  <p className="mt-0.5 text-xs tabular-nums text-white/50">
                     {directTracks.length} {directTracks.length === 1 ? "faixa" : "faixas"}
                     {trackPageCount > 1
                       ? ` · pág. ${String(currentPage).padStart(2, "0")}/${String(trackPageCount).padStart(2, "0")}${tracksHasMore ? "+" : ""}`
@@ -1039,21 +1017,13 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
                   </p>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <CopyPackLinkButton
-                  slugSegments={slugSegments}
-                  filters={{ dia: dayFilter, pool: poolFilter, estilo: styleFilter }}
-                  label="Copiar link para o BRS Downloader"
-                  className="!h-9 !w-9 !rounded-md"
-                />
-                <AtualizacoesDriveSyncButton
-                  compact
-                  label="Sincronizar"
-                  className="!h-9 !min-h-9 !rounded-md !border !border-white/10 !bg-white/[0.03] !px-3 !text-xs !font-semibold !text-white/75 hover:!border-[#01ff95]/40 hover:!text-[#01ff95]"
-                  onSynced={async () => {
-                    setRefreshPending(true);
-                    await loadBrowse({ forceRefresh: true });
-                  }}
+              <div className="flex flex-wrap items-center gap-2">
+                <GoogleDriveFolderButton
+                  folderId={data.folderId}
+                  canAccess={downloadEnabled}
+                  label="Abrir pasta no Google Drive"
+                  variant="primary"
+                  onBlocked={handleDriveBlocked}
                 />
                 {directTracks.length > 0 && downloadEnabled ? (
                   <>
@@ -1061,23 +1031,38 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
                       type="button"
                       onClick={() => void handlePackSendToDownloader()}
                       disabled={sendingPack}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#60cdff]/30 bg-[#60cdff]/10 px-3 text-xs font-semibold text-[#8ad4ff] transition-colors duration-150 hover:bg-[#60cdff]/20 disabled:cursor-wait disabled:opacity-50"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-xs font-semibold text-white/80 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.08] hover:text-white disabled:cursor-wait disabled:opacity-50"
                     >
-                      {sendingPack ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MonitorDown className="h-3.5 w-3.5" />}
+                      {sendingPack ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MonitorDown className="h-3.5 w-3.5 text-[#38bdf8]" />}
                       Downloader
                     </button>
                     <button
                       type="button"
                       onClick={() => void handlePackDownload()}
                       disabled={directTracks.length > 50 || tracksHasMore || downloadingPack}
-                      title={directTracks.length > 50 || tracksHasMore ? "Pastas com mais de 50 faixas: use o Downloader" : undefined}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#01ff95] px-3 text-xs font-bold text-black transition-colors duration-150 hover:bg-[#5dffbb] disabled:cursor-not-allowed disabled:opacity-40"
+                      title={directTracks.length > 50 || tracksHasMore ? "Pastas com mais de 50 faixas: abra no Google Drive ou use o Downloader" : "Baixar faixas pelo navegador"}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-xs font-semibold text-white/75 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.08] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {downloadingPack ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-                      Baixar pasta
+                      Baixar
                     </button>
                   </>
                 ) : null}
+                <AtualizacoesDriveSyncButton
+                  compact
+                  label="Sincronizar"
+                  className="!h-9 !min-h-9 !rounded-lg !border !border-white/10 !bg-white/[0.04] !px-3 !text-xs !font-semibold !text-white/75 hover:!border-[#01ff95]/40 hover:!text-[#01ff95]"
+                  onSynced={async () => {
+                    setRefreshPending(true);
+                    await loadBrowse({ forceRefresh: true });
+                  }}
+                />
+                <CopyPackLinkButton
+                  slugSegments={slugSegments}
+                  filters={{ dia: dayFilter, pool: poolFilter, estilo: styleFilter }}
+                  label="Copiar link para o BRS Downloader"
+                  className="!h-9 !w-9 !rounded-lg"
+                />
               </div>
             </section>
             <div className="space-y-3">

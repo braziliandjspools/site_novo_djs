@@ -4,7 +4,18 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Disc3, FolderOpen, Grid2X2, Headphones, List, Music2, Play, Radio, RefreshCw, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  Disc3,
+  FolderOpen,
+  Grid2X2,
+  Headphones,
+  List,
+  Music2,
+  Play,
+  RefreshCw,
+  Sparkles,
+} from "lucide-react";
 import type { VipMusicCatalogItem, VipMusicFolder } from "../../lib/vip-music-catalog";
 import type { VipMusicHomeSnapshot } from "../../lib/vip-music-home";
 import {
@@ -30,12 +41,19 @@ import { monthsReadKey } from "../lib/read-state";
 import { useNewFolderHighlights } from "../lib/use-new-folder-highlights";
 import { autoSyncDriveOnEnter, readLastAutoSync } from "../lib/auto-drive-sync";
 import { AtualizacoesSyncNotice } from "./AtualizacoesSyncNotice";
+import { GoogleDriveFolderButton } from "./GoogleDriveFolderButton";
 import { MusicasCenterLoading } from "./MusicasSkeletons";
 import { MusicLibraryShelf, MusicLibraryTile } from "./MusicLibraryTiles";
 import { VipUpgradeBanner } from "../VipUpgradeGate";
 import { useMusicasSession } from "./MusicasSessionContext";
+import { useMusicasToast } from "./MusicasToast";
 
-type TreeResponse = { folders?: Array<VipMusicFolder | VipMusicCatalogItem>; error?: string };
+type TreeResponse = {
+  folders?: Array<VipMusicFolder | VipMusicCatalogItem>;
+  rootFolderId?: string | null;
+  canDownload?: boolean;
+  error?: string;
+};
 
 function formatRelativeUpdate(iso: string): string | null {
   const date = new Date(iso);
@@ -56,11 +74,13 @@ function AcervoCard({
   folder,
   isNew,
   view,
+  canOpenDrive,
   onPrefetchRoute,
 }: {
   folder: VipMusicFolder | VipMusicCatalogItem;
   isNew: boolean;
   view: "grid" | "list";
+  canOpenDrive: boolean;
   onPrefetchRoute: (href: string, slug: string) => void;
 }) {
   const catalog = folder as VipMusicCatalogItem;
@@ -78,93 +98,122 @@ function AcervoCard({
   const warm = () => onPrefetchRoute(href, slug);
 
   return (
-    <Link
-      href={href}
-      prefetch={false}
-      onMouseEnter={warm}
-      onPointerDown={warm}
-      onFocus={warm}
-      aria-label={`Abrir acervo ${title}`}
-      className={`group/acervo min-w-0 overflow-hidden rounded-xl border border-white/[0.08] bg-[#16191e] outline-none transition-[border-color,background-color] duration-150 hover:border-[#01ff95]/45 hover:bg-[#1b2027] focus-visible:ring-2 focus-visible:ring-[#01ff95] ${
-        view === "list"
-          ? "flex items-center gap-3 p-2 sm:gap-4 sm:p-2.5"
-          : "flex flex-col"
+    <div
+      className={`group/acervo relative min-w-0 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111419] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-[#161a21] ${
+        view === "list" ? "flex items-center gap-2 pr-2.5" : "flex flex-col"
       }`}
     >
-      <div
-        className={`relative shrink-0 overflow-hidden bg-[#0d1014] ${
-          view === "list" ? "h-16 w-16 rounded-lg sm:h-20 sm:w-20" : "aspect-[4/3] w-full"
+      <Link
+        href={href}
+        prefetch={false}
+        onMouseEnter={warm}
+        onPointerDown={warm}
+        onFocus={warm}
+        aria-label={`Abrir acervo ${title}`}
+        className={`min-w-0 flex-1 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#01ff95] ${
+          view === "list"
+            ? "flex items-center gap-3.5 p-2 sm:gap-4 sm:p-2.5"
+            : "flex flex-col"
         }`}
       >
-        {cover ? (
-          <Image
-            src={cover}
-            alt=""
-            fill
-            sizes={view === "list" ? "80px" : "(max-width:480px) 50vw, (max-width:1024px) 33vw, 240px"}
-            className="object-cover transition-opacity duration-150 group-hover/acervo:opacity-90"
-            unoptimized={cover.startsWith("/api/")}
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,rgba(1,255,149,0.08),rgba(96,205,255,0.06)_60%,transparent)]">
-            <Disc3 className="h-10 w-10 text-white/25 sm:h-12 sm:w-12" strokeWidth={1.1} aria-hidden />
-          </div>
-        )}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
-        {badge ? (
-          <span
-            className={`absolute left-2 top-2 rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.08em] ${
-              isNew
-                ? "bg-[#01ff95] text-[#07120c]"
-                : "border border-white/15 bg-black/75 text-[#60cdff]"
-            }`}
-          >
-            {badge}
-          </span>
-        ) : null}
-        <span
-          className="absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-[#01ff95] text-[#07120c] opacity-0 transition-opacity duration-150 group-hover/acervo:opacity-100"
-          aria-hidden
+        <div
+          className={`relative shrink-0 overflow-hidden bg-[#0a0c10] ${
+            view === "list" ? "h-16 w-16 rounded-xl sm:h-[72px] sm:w-[72px]" : "aspect-[16/11] w-full"
+          }`}
         >
-          <Play className="ml-0.5 h-3.5 w-3.5" fill="currentColor" />
-        </span>
-      </div>
-
-      <div className={`min-w-0 flex-1 ${view === "list" ? "pr-1 text-left" : "flex flex-col px-3 pb-3 pt-2.5 text-left"}`}>
-        <h3 className="line-clamp-2 text-[13px] font-bold leading-snug text-white transition-colors duration-150 group-hover/acervo:text-[#01ff95] sm:text-[14px]">
-          {title}
-        </h3>
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-white/50">
-          {hasFolderStats ? (
-            <span className="inline-flex items-center gap-1 tabular-nums">
-              <FolderOpen className="h-3 w-3 text-[#60cdff]" />
-              {folderCount!.toLocaleString("pt-BR")} pastas
+          {cover ? (
+            <Image
+              src={cover}
+              alt=""
+              fill
+              sizes={view === "list" ? "72px" : "(max-width:480px) 50vw, (max-width:1024px) 33vw, 260px"}
+              className="object-cover transition-transform duration-300 ease-out group-hover/acervo:scale-[1.04]"
+              unoptimized={cover.startsWith("/api/")}
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(145deg,rgba(1,255,149,0.09),rgba(17,20,25,0.9)_55%,rgba(56,189,248,0.07))]">
+              <Disc3 className="h-9 w-9 text-white/20 transition-transform duration-300 group-hover/acervo:rotate-12 group-hover/acervo:text-[#01ff95]/50 sm:h-11 sm:w-11" strokeWidth={1.2} aria-hidden />
+            </div>
+          )}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090b0e]/85 via-[#090b0e]/15 to-transparent" />
+          {badge ? (
+            <span
+              className={`absolute left-2.5 top-2.5 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] ${
+                isNew
+                  ? "bg-[#01ff95] text-[#05100a]"
+                  : "border border-white/15 bg-[#090b0e]/80 text-white/85 backdrop-blur-md"
+              }`}
+            >
+              {badge}
             </span>
           ) : null}
-          {hasTrackStats ? (
-            <span className="inline-flex items-center gap-1 tabular-nums">
-              <Music2 className="h-3 w-3 text-[#01ff95]" />
-              {trackCount!.toLocaleString("pt-BR")} faixas
-            </span>
-          ) : null}
-          {!hasFolderStats && !hasTrackStats ? (
-            <span className="inline-flex items-center gap-1 text-[#60cdff]">
-              Abrir <ArrowRight className="h-3 w-3" />
+          {view === "grid" ? (
+            <span
+              className="absolute bottom-2.5 right-2.5 flex h-9 w-9 translate-y-1 items-center justify-center rounded-full bg-[#01ff95] text-[#05100a] opacity-0 shadow-[0_8px_20px_-6px_rgba(1,255,149,0.65)] transition-all duration-200 group-hover/acervo:translate-y-0 group-hover/acervo:opacity-100"
+              aria-hidden
+            >
+              <Play className="ml-0.5 h-4 w-4" fill="currentColor" />
             </span>
           ) : null}
         </div>
-      </div>
-    </Link>
+
+        <div className={`min-w-0 flex-1 ${view === "list" ? "text-left" : "flex flex-col px-3.5 pb-3.5 pt-3 text-left"}`}>
+          <h3 className="line-clamp-2 text-[14px] font-bold leading-snug tracking-[-0.015em] text-white transition-colors duration-150 group-hover/acervo:text-[#01ff95]">
+            {title}
+          </h3>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-white/45">
+            {hasFolderStats ? (
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                <FolderOpen className="h-3 w-3 text-white/40" />
+                {folderCount!.toLocaleString("pt-BR")} pastas
+              </span>
+            ) : null}
+            {hasTrackStats ? (
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                <Music2 className="h-3 w-3 text-[#01ff95]/80" />
+                {trackCount!.toLocaleString("pt-BR")} faixas
+              </span>
+            ) : null}
+            {!hasFolderStats && !hasTrackStats ? (
+              <span className="inline-flex items-center gap-1 text-white/60 transition-colors group-hover/acervo:text-[#01ff95]">
+                Explorar <ArrowRight className="h-3 w-3" />
+              </span>
+            ) : null}
+          </div>
+        </div>
+      </Link>
+
+      {canOpenDrive ? (
+        <div
+          className={
+            view === "list"
+              ? "shrink-0"
+              : "absolute right-2.5 top-2.5 z-10 opacity-90 transition-opacity duration-150 group-hover/acervo:opacity-100"
+          }
+        >
+          <GoogleDriveFolderButton
+            folderId={folder.id}
+            canAccess={canOpenDrive}
+            variant="icon"
+            title={`Abrir ${title} no Google Drive`}
+          />
+        </div>
+      ) : null}
+    </div>
   );
 }
 
 export function AtualizacoesRootClient() {
   const router = useRouter();
-  const { hasVip } = useMusicasSession();
+  const { authenticated, hasVip, openLogin } = useMusicasSession();
+  const { showToast } = useMusicasToast();
   const cachedTree = peekMusicasCache<TreeResponse>("/api/musicas/tree");
   const cachedHome = peekMusicasCache<VipMusicHomeSnapshot>("/api/musicas/home");
   const [folders, setFolders] = useState<Array<VipMusicFolder | VipMusicCatalogItem>>(
     cachedTree?.folders ?? [],
+  );
+  const [rootFolderId, setRootFolderId] = useState<string | null>(
+    cachedTree?.rootFolderId ?? null,
   );
   const [home, setHome] = useState<VipMusicHomeSnapshot | null>(cachedHome ?? null);
   const [loading, setLoading] = useState(!cachedTree?.folders?.length);
@@ -182,6 +231,14 @@ export function AtualizacoesRootClient() {
     [router],
   );
 
+  const handleDriveBlocked = useCallback(() => {
+    if (!authenticated) {
+      openLogin();
+      return;
+    }
+    showToast("Plano VIP necessário para abrir a pasta no Google Drive.", "error");
+  }, [authenticated, openLogin, showToast]);
+
   const loadTree = useCallback(async (forceRefresh = false) => {
     if (forceRefresh || !peekMusicasCache("/api/musicas/tree")) setLoading(true);
     setError(null);
@@ -192,6 +249,7 @@ export function AtualizacoesRootClient() {
         { forceRefresh },
       );
       setFolders(data.folders ?? []);
+      setRootFolderId(data.rootFolderId ?? null);
       if (data.error) setError(data.error);
     } catch {
       setError("Não foi possível carregar as pastas do Drive.");
@@ -218,13 +276,15 @@ export function AtualizacoesRootClient() {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      setContinueItem(getContinueListening());
+      setRecent(getRecentFolders());
       const result = await autoSyncDriveOnEnter();
       if (cancelled) return;
       if (result?.syncedAt) setUpdatedAt(result.syncedAt);
       await Promise.all([loadTree(false), loadHome(false)]);
     })();
-    setContinueItem(getContinueListening());
-    setRecent(getRecentFolders());
     return () => {
       cancelled = true;
     };
@@ -254,54 +314,64 @@ export function AtualizacoesRootClient() {
 
   return (
     <div className="music-updates-page w-full">
-      {/* Cabeçalho enxuto estilo Beatport — pastas visíveis imediatamente acima da dobra */}
-      <header className="mb-4 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#16191e]">
-        <div className="h-[2px] w-full bg-gradient-to-r from-[#01ff95] via-[#60cdff]/60 to-transparent" />
-        <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      {/* Cabeçalho estúdio moderno — acesso direto à pasta inteira no Google Drive */}
+      <header className="mb-5 overflow-hidden rounded-2xl border border-white/[0.07] bg-[linear-gradient(145deg,#13171f_0%,#0e1116_65%,#0c0f13_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+        <div className="flex flex-col gap-4 px-4 py-5 sm:px-6 sm:py-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#01ff95]">
-                <Radio className="h-3 w-3" /> BRS Pool · Drive
-              </span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/45">
+              <span className="text-[#01ff95]">BRS Pool · Google Drive</span>
               {updatedLabel ? (
-                <span className="inline-flex items-center gap-1 text-[11px] text-white/45">
-                  <RefreshCw className="h-3 w-3" /> {updatedLabel}
+                <span className="inline-flex items-center gap-1 normal-case tracking-normal text-white/45">
+                  <RefreshCw className="h-3 w-3" /> Atualizado {updatedLabel}
                 </span>
               ) : null}
             </div>
-            <h1 className="mt-1 font-display text-xl font-black tracking-tight text-white sm:text-2xl">
+            <h1 className="mt-1.5 font-display text-2xl font-extrabold tracking-[-0.03em] text-white sm:text-3xl">
               Atualizações &amp; Acervos
             </h1>
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-white/55">
+              <span className="inline-flex items-center gap-1.5 tabular-nums">
+                <FolderOpen className="h-3.5 w-3.5 text-white/40" />
+                <strong className="font-semibold text-white/90">{folders.length}</strong>{" "}
+                {folders.length === 1 ? "acervo" : "acervos"}
+              </span>
+              {typeof trackCount === "number" && trackCount > 0 ? (
+                <span className="inline-flex items-center gap-1.5 tabular-nums">
+                  <Music2 className="h-3.5 w-3.5 text-[#01ff95]" />
+                  <strong className="font-semibold text-white/90">
+                    {trackCount.toLocaleString("pt-BR")}
+                  </strong>{" "}
+                  faixas
+                </span>
+              ) : null}
+              <span
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                  hasVip ? "text-[#01ff95]" : "text-white/45"
+                }`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${hasVip ? "bg-[#01ff95]" : "bg-white/30"}`} />
+                {hasVip ? "VIP ativo" : "Visitante"}
+              </span>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs font-semibold tabular-nums text-white/80">
-              <FolderOpen className="h-3.5 w-3.5 text-[#60cdff]" />
-              {folders.length} {folders.length === 1 ? "acervo" : "acervos"}
-            </span>
-            {typeof trackCount === "number" && trackCount > 0 ? (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs font-semibold tabular-nums text-white/80">
-                <Music2 className="h-3.5 w-3.5 text-[#01ff95]" />
-                {trackCount.toLocaleString("pt-BR")} faixas
-              </span>
-            ) : null}
-            <span
-              className={`inline-flex items-center rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
-                hasVip
-                  ? "border-[#01ff95]/30 bg-[#01ff95]/10 text-[#01ff95]"
-                  : "border-white/10 bg-white/[0.04] text-white/50"
-              }`}
-            >
-              {hasVip ? "VIP ativo" : "Visitante"}
-            </span>
+            <GoogleDriveFolderButton
+              folderId={rootFolderId}
+              canAccess={hasVip && Boolean(rootFolderId)}
+              label="Abrir pasta inteira no Google Drive"
+              variant="primary"
+              onBlocked={handleDriveBlocked}
+              className="h-10 px-4 text-xs sm:text-[13px]"
+            />
             <Link
               href="/musicas/artistas"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 text-xs font-semibold text-white/85 transition hover:border-[#60cdff]/40 hover:text-white"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3.5 text-xs font-semibold text-white/80 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
             >
-              <Headphones className="h-3.5 w-3.5 text-[#60cdff]" /> Artistas
+              <Headphones className="h-3.5 w-3.5 text-[#38bdf8]" /> Artistas
             </Link>
             <div
-              className="flex shrink-0 items-center gap-0.5 rounded-lg border border-white/10 bg-[#0d1014] p-0.5"
+              className="flex h-10 shrink-0 items-center gap-0.5 rounded-lg border border-white/10 bg-[#090b0e] p-1"
               aria-label="Visualização do catálogo"
             >
               <button
@@ -309,8 +379,8 @@ export function AtualizacoesRootClient() {
                 aria-label="Ver em grade"
                 aria-pressed={catalogView === "grid"}
                 onClick={() => setCatalogView("grid")}
-                className={`flex h-7 w-7 items-center justify-center rounded-md transition ${
-                  catalogView === "grid" ? "bg-[#01ff95] text-[#07120c]" : "text-white/50 hover:text-white"
+                className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
+                  catalogView === "grid" ? "bg-[#01ff95] text-[#05100a]" : "text-white/45 hover:text-white"
                 }`}
               >
                 <Grid2X2 className="h-3.5 w-3.5" />
@@ -320,8 +390,8 @@ export function AtualizacoesRootClient() {
                 aria-label="Ver em lista"
                 aria-pressed={catalogView === "list"}
                 onClick={() => setCatalogView("list")}
-                className={`flex h-7 w-7 items-center justify-center rounded-md transition ${
-                  catalogView === "list" ? "bg-[#01ff95] text-[#07120c]" : "text-white/50 hover:text-white"
+                className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
+                  catalogView === "list" ? "bg-[#01ff95] text-[#05100a]" : "text-white/45 hover:text-white"
                 }`}
               >
                 <List className="h-3.5 w-3.5" />
@@ -349,7 +419,7 @@ export function AtualizacoesRootClient() {
             className={
               catalogView === "list"
                 ? "grid grid-cols-1 gap-2.5 md:grid-cols-2"
-                : "grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 sm:gap-3.5 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
+                : "grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5"
             }
           >
             {folders.map((folder) => (
@@ -358,13 +428,14 @@ export function AtualizacoesRootClient() {
                 folder={folder}
                 isNew={newFolderIds.has(folder.id)}
                 view={catalogView}
+                canOpenDrive={hasVip}
                 onPrefetchRoute={handlePrefetchRoute}
               />
             ))}
           </div>
         )}
         {!loading && folders.length === 0 ? (
-          <p className="rounded-xl border border-white/10 bg-[#16191e] px-4 py-10 text-center text-sm text-white/50">
+          <p className="rounded-2xl border border-white/[0.07] bg-[#111419] px-4 py-12 text-center text-sm text-white/50">
             Nenhum acervo disponível no momento.
           </p>
         ) : null}
@@ -375,13 +446,13 @@ export function AtualizacoesRootClient() {
           <Link
             href={continueItem.href}
             prefetch={false}
-            className="group flex w-[min(100%,300px)] flex-shrink-0 items-center gap-3 rounded-xl border border-white/[0.08] bg-[#16191e] p-2.5 transition hover:border-[#01ff95]/40 hover:bg-[#1b2027]"
+            className="group flex w-[min(100%,300px)] flex-shrink-0 items-center gap-3 rounded-xl border border-white/[0.07] bg-[#111419] p-2.5 transition-all duration-150 hover:border-white/20 hover:bg-[#161a21]"
           >
-            <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-[#01ff95]/15 text-[#01ff95]">
+            <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-[#01ff95]/12 text-[#01ff95]">
               <Disc3 className="h-5 w-5" aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-bold text-white">
+              <span className="block truncate text-[13px] font-bold text-white transition-colors group-hover:text-[#01ff95]">
                 {continueItem.title}
               </span>
               <span className="mt-0.5 block truncate text-[11px] text-white/50">

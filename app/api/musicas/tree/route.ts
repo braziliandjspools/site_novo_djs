@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { withDriveForceRefresh } from "../../../lib/drive-fetch-cache";
-import { listVipMusicFoldersWithNav } from "../../../lib/vip-music-catalog";
+import { getVipMusicRootFolderId, listVipMusicFoldersWithNav } from "../../../lib/vip-music-catalog";
 import { getVipMusicSession, vipMusicClientAccess } from "../../../lib/vip-music-access";
 
 export const revalidate = 120;
@@ -15,7 +15,8 @@ export async function GET(request: Request) {
   try {
     const run = async () => {
       const folders = await listVipMusicFoldersWithNav(folderId);
-      return NextResponse.json({ folders, ...access });
+      const rootFolderId = access.canDownload ? getVipMusicRootFolderId() || null : null;
+      return NextResponse.json({ folders, rootFolderId, ...access });
     };
     return forceRefresh ? await withDriveForceRefresh(run) : await run();
   } catch (error) {

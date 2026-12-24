@@ -9,7 +9,7 @@ type AtualizacoesFolderBannerProps = {
   className?: string;
 };
 
-/** Banner full-bleed antes de “Faixas da pasta” nas pastas de mês. */
+/** Banner editorial enxuto exibido nas pastas de mês. */
 export function AtualizacoesFolderBanner({
   title,
   trackCount,
@@ -24,7 +24,7 @@ export function AtualizacoesFolderBanner({
 
   if (imageUrl?.trim()) {
     return (
-      <div className={`relative mb-1 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141414] ${className}`}>
+      <div className={`relative mb-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111419] ${className}`}>
         <Image
           src={imageUrl.trim()}
           alt={title}
@@ -39,18 +39,16 @@ export function AtualizacoesFolderBanner({
   }
 
   return (
-    <div className={`relative mb-1 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0a0c10] ${className}`}>
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_12%_20%,rgba(96,205,255,0.22),transparent_42%),radial-gradient(ellipse_at_88%_80%,rgba(0,39,118,0.35),transparent_48%)]" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#60cdff]/50 to-transparent" />
-      <div className="relative flex min-h-[140px] flex-col justify-end px-5 py-6 sm:min-h-[168px] sm:px-8 sm:py-8">
-        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#60cdff]">Atualizações</p>
-        <h2 className="mt-2 font-display text-3xl font-extrabold uppercase tracking-tight text-white sm:text-5xl">
+    <div className={`relative mb-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[linear-gradient(145deg,#13171f_0%,#0d1016_65%,#0a0d11_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] ${className}`}>
+      <div className="relative flex min-h-[124px] flex-col justify-end px-5 py-5 sm:min-h-[148px] sm:px-7 sm:py-7">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#01ff95]">Atualizações</p>
+        <h2 className="mt-1.5 font-display text-2xl font-extrabold tracking-[-0.03em] text-white sm:text-4xl">
           {title}
         </h2>
-        <p className="mt-2 text-sm font-semibold tabular-nums text-white/65 sm:text-base">{countLabel}</p>
+        <p className="mt-1.5 text-xs font-semibold tabular-nums text-white/55 sm:text-sm">{countLabel}</p>
       </div>
       {belowImageUrl?.trim() ? (
-        <div className="relative overflow-hidden border-t border-white/[0.08] bg-[#141414]">
+        <div className="relative overflow-hidden border-t border-white/[0.07] bg-[#0e1116]">
           <Image
             src={belowImageUrl.trim()}
             alt="Banner Brazilian Remix Service"

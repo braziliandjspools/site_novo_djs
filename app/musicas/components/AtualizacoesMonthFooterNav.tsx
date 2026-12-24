@@ -39,10 +39,10 @@ type AtualizacoesMonthFooterNavProps = {
 };
 
 function navButtonClass(enabled: boolean) {
-  return `inline-flex min-w-0 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center gap-1 border px-2 py-2.5 text-[11px] font-semibold tracking-[-0.01em] transition-colors sm:basis-auto sm:max-w-[220px] sm:gap-1.5 sm:px-3 sm:text-xs ${
+  return `inline-flex h-10 min-w-0 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold tracking-[-0.01em] transition-all duration-150 sm:basis-auto sm:max-w-[240px] sm:px-4 ${
     enabled
-      ? "border-zinc-600 bg-zinc-950 text-zinc-200 hover:border-[#00ff9d]/50 hover:text-[#00ff9d]"
-      : "cursor-not-allowed border-zinc-800 bg-black text-zinc-600"
+      ? "border-white/[0.08] bg-[#111419] text-white/80 hover:border-[#01ff95]/40 hover:bg-[#161a21] hover:text-[#01ff95]"
+      : "cursor-not-allowed border-white/[0.04] bg-[#0c0e12] text-white/25"
   }`;
 }
 
@@ -138,7 +138,7 @@ export function AtualizacoesMonthFooterNav({
 
   return (
     <nav
-      className="mt-8 grid grid-cols-2 gap-2 border-t border-zinc-800/90 pt-6 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-3"
+      className="mt-8 grid grid-cols-2 gap-2 border-t border-white/[0.07] pt-6 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-2.5"
       aria-label={ariaLabel}
     >
       {previous ? (
@@ -155,10 +155,10 @@ export function AtualizacoesMonthFooterNav({
 
       <Link
         href={homeHref}
-        className="col-span-2 inline-flex w-full items-center justify-center gap-1.5 border border-[#00ff9d]/40 bg-zinc-950 px-3 py-2.5 text-[11px] font-semibold tracking-[-0.01em] text-[#00ff9d] transition-colors hover:border-[#00ff9d] hover:bg-zinc-900 sm:col-span-1 sm:w-auto sm:flex-shrink-0 sm:text-xs"
+        className="col-span-2 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[#01ff95]/30 bg-[#01ff95]/10 px-4 text-xs font-semibold tracking-[-0.01em] text-[#01ff95] transition-all duration-150 hover:border-[#01ff95]/60 hover:bg-[#01ff95]/20 sm:col-span-1 sm:w-auto sm:flex-shrink-0"
         title={homeLabel}
       >
-        <Home className="h-4 w-4 flex-shrink-0" />
+        <Home className="h-3.5 w-3.5 flex-shrink-0" />
         <span>{homeLabel}</span>
       </Link>
 

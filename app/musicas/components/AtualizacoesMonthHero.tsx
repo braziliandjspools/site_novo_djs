@@ -2,13 +2,13 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import { FolderOpen, Music2, Sparkles } from "lucide-react";
 import { displayFolderName, parseMonthStatus, type MonthStatus } from "../../lib/vip-music-slugs";
-import { MUSICAS_HERO_BG_SRC, MUSICAS_HERO_COVER_SRC } from "../lib/musicas-hero-art";
+import { MUSICAS_HERO_COVER_SRC } from "../lib/musicas-hero-art";
 
 export function monthStatusClass(status: MonthStatus) {
-  if (status === "completo") return "text-[#60cdff]";
+  if (status === "completo") return "text-[#01ff95]";
   if (status === "em-atualizacao") return "text-amber-300";
-  if (status === "em-breve") return "text-zinc-500";
-  return "text-zinc-600";
+  if (status === "em-breve") return "text-white/40";
+  return "text-white/40";
 }
 
 type HeroMode = "weeks" | "week-styles" | "styles" | "tracks" | "months";
@@ -20,12 +20,12 @@ type AtualizacoesMonthHeroProps = {
   mode?: HeroMode;
   coverUrl?: string | null;
   badgeActions?: ReactNode;
-  /** @deprecated Preferir `actions` com botões no rodapé do hero. */
+  /** @deprecated Preferir `actions` com botões no cabeçalho. */
   coverAction?: ReactNode;
   actions?: ReactNode;
 };
 
-/** Hero de pasta/subpasta — mesmo painel e CTAs do hero da raiz. */
+/** Cabeçalho moderno de pasta/subpasta em /musicas/atualizacoes/[...slug]. */
 export function AtualizacoesMonthHero({
   folderName,
   itemCount,
@@ -39,7 +39,6 @@ export function AtualizacoesMonthHero({
   const title = displayFolderName(folderName);
   const { label, status } = parseMonthStatus(folderName);
   const cover = coverUrl?.trim() || MUSICAS_HERO_COVER_SRC;
-  const hasFolderCover = Boolean(coverUrl?.trim());
 
   const eyebrow =
     mode === "weeks"
@@ -47,20 +46,11 @@ export function AtualizacoesMonthHero({
       : mode === "months"
         ? "Pack anual"
         : mode === "tracks"
-          ? "Pack"
+          ? "Pack de faixas"
           : mode === "week-styles"
             ? "Mês"
-            : "Acervo";
-  const description =
-    mode === "weeks"
-      ? "Escolha a pasta do mês e continue até as subpastas e faixas."
-      : mode === "months"
-        ? "Escolha o mês (ex.: 04- ABRIL 2024) e avance para as pastas."
-        : mode === "tracks"
-          ? "Ouça no navegador ou envie ao BRS Downloader."
-          : mode === "week-styles"
-            ? "Abra uma pasta — pode ter subpastas ou MP3s diretos."
-            : "Abra um estilo para ver as pastas. Pastas com músicas abrem em acordeão; o acervo inteiro não pode ser baixado de uma vez.";
+            : "Pasta do Drive";
+
   const countLabel =
     mode === "weeks"
       ? itemCount === 1
@@ -81,10 +71,9 @@ export function AtualizacoesMonthHero({
   const countText = `${itemCount.toLocaleString("pt-BR")} ${countLabel}`;
 
   return (
-    <section className="updates-month-hero relative mb-4 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#16191e]">
-      <div className="h-[2px] w-full bg-gradient-to-r from-[#01ff95] via-[#60cdff]/60 to-transparent" />
-      <div className="flex flex-col gap-3.5 p-3.5 sm:flex-row sm:items-center sm:gap-5 sm:p-4">
-        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#0e1013] sm:h-20 sm:w-20">
+    <section className="updates-month-hero relative mb-5 overflow-hidden rounded-2xl border border-white/[0.07] bg-[linear-gradient(145deg,#13171f_0%,#0e1116_65%,#0c0f13_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+      <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:px-6 sm:py-5">
+        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#090b0e] shadow-[0_12px_28px_-14px_rgba(0,0,0,0.85)] sm:h-20 sm:w-20">
           <Image
             src={cover}
             alt={title}
@@ -95,7 +84,7 @@ export function AtualizacoesMonthHero({
             unoptimized={cover.startsWith("/api/")}
           />
           {coverAction ? (
-            <div className="absolute inset-x-0 bottom-0 z-10 flex justify-center bg-black/70 px-1 py-1">
+            <div className="absolute inset-x-0 bottom-0 z-10 flex justify-center bg-black/75 px-1 py-1">
               {coverAction}
             </div>
           ) : null}
@@ -103,34 +92,32 @@ export function AtualizacoesMonthHero({
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#01ff95]">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#01ff95]">
               {eyebrow}
             </span>
             {label && mode === "weeks" ? (
-              <span className={`text-[10px] font-bold uppercase tracking-wider ${monthStatusClass(status)}`}>
+              <span className={`text-[11px] font-semibold uppercase tracking-wider ${monthStatusClass(status)}`}>
                 · {label}
               </span>
             ) : null}
           </div>
 
-          <h1 className="mt-0.5 truncate font-display text-xl font-black uppercase tracking-tight text-white sm:text-2xl">
+          <h1 className="mt-1 truncate font-display text-xl font-extrabold tracking-[-0.03em] text-white sm:text-2xl">
             {title}
           </h1>
 
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 font-medium tabular-nums text-white/80">
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-white/55">
+            <span className="inline-flex items-center gap-1.5 font-medium tabular-nums text-white/80">
               {mode === "tracks" ? (
-                <Music2 className="h-3.5 w-3.5 text-[#60cdff]" aria-hidden />
+                <Music2 className="h-3.5 w-3.5 text-[#01ff95]" aria-hidden />
               ) : (
-                <FolderOpen className="h-3.5 w-3.5 text-[#60cdff]" aria-hidden />
+                <FolderOpen className="h-3.5 w-3.5 text-white/45" aria-hidden />
               )}
               {countText}
             </span>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-medium ${
-                hasVip
-                  ? "border-[#01ff95]/30 bg-[#01ff95]/10 text-[#01ff95]"
-                  : "border-white/10 bg-white/[0.04] text-white/60"
+              className={`inline-flex items-center gap-1.5 font-semibold ${
+                hasVip ? "text-[#01ff95]" : "text-white/45"
               }`}
             >
               {hasVip ? <Sparkles className="h-3 w-3" aria-hidden /> : null}

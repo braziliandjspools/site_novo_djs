@@ -6,18 +6,31 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowRight, FolderOpen, Music2, Sparkles } from "lucide-react";
 import type { VipMusicCatalogItem } from "../../lib/vip-music-catalog";
-import { displayFolderName, folderHref, isMonthFolderName, slugifyFolderName, sortFoldersByMonthDate } from "../../lib/vip-music-slugs";
+import {
+  displayFolderName,
+  folderHref,
+  isMonthFolderName,
+  slugifyFolderName,
+  sortFoldersByMonthDate,
+} from "../../lib/vip-music-slugs";
 import { formatStyleNameForDisplay } from "../../lib/style-display";
 import { prefetchMusicasJson } from "../lib/musicas-fetch-cache";
+import { GoogleDriveFolderButton } from "./GoogleDriveFolderButton";
 
 type StyleFolderLinksProps = {
   folders: VipMusicCatalogItem[];
   slugSegments: string[];
   newFolderIds?: Set<string>;
+  canOpenDrive?: boolean;
 };
 
-/** Pastas internas do catálogo (estilos, semanas e subpastas), enxuto e rápido para cliques. */
-export function StyleFolderLinks({ folders, slugSegments, newFolderIds }: StyleFolderLinksProps) {
+/** Pastas internas do catálogo (estilos, semanas e subpastas), com acesso rápido ao Drive. */
+export function StyleFolderLinks({
+  folders,
+  slugSegments,
+  newFolderIds,
+  canOpenDrive = false,
+}: StyleFolderLinksProps) {
   const router = useRouter();
   const monthLike =
     folders.filter((folder) => isMonthFolderName(folder.name)).length >=
@@ -36,17 +49,17 @@ export function StyleFolderLinks({ folders, slugSegments, newFolderIds }: StyleF
   }, [ordered, monthLike, newFolderIds]);
 
   return (
-    <section className="updates-folder-grid mb-5 w-full min-w-0">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-white/60">
+    <section className="updates-folder-grid mb-6 w-full min-w-0">
+      <div className="mb-3.5 flex items-center justify-between gap-2">
+        <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/50">
           Pastas do Drive
         </h2>
-        <span className="rounded-md border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-white/55">
+        <span className="rounded-md border border-white/[0.07] bg-white/[0.03] px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-white/50">
           {items.length.toString().padStart(2, "0")} {items.length === 1 ? "pasta" : "pastas"}
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 min-[520px]:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 min-[520px]:grid-cols-3 sm:gap-3.5 lg:grid-cols-4 xl:grid-cols-5">
         {items.map((folder) => {
           const nextSegments = [...slugSegments, slugifyFolderName(folder.name)];
           const href = folderHref(nextSegments);
@@ -55,6 +68,7 @@ export function StyleFolderLinks({ folders, slugSegments, newFolderIds }: StyleF
           const subfolders = folder.folderCount ?? 0;
           const hasTracks = count > 0;
           const cover = folder.coverUrl?.trim() || null;
+          const label = formatStyleNameForDisplay(displayFolderName(folder.name));
           const contentLabel = hasTracks
             ? `${count.toLocaleString("pt-BR")} ${count === 1 ? "faixa" : "faixas"}`
             : subfolders > 0
@@ -67,61 +81,76 @@ export function StyleFolderLinks({ folders, slugSegments, newFolderIds }: StyleF
           };
 
           return (
-            <Link
+            <div
               key={folder.id}
-              href={href}
-              prefetch={false}
-              onMouseEnter={warm}
-              onPointerDown={warm}
-              onFocus={warm}
-              className="updates-folder-card group min-w-0 rounded-xl border border-white/[0.08] bg-[#101317] p-2 transition-[border-color,background-color] duration-150 hover:border-[#01ff95]/45 hover:bg-[#171c22] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#01ff95]/70"
+              className="updates-folder-card group relative min-w-0 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111419] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-[#161a21]"
             >
-              <span className="relative block aspect-[4/3] overflow-hidden rounded-lg bg-[#0b0d10]">
-                {cover ? (
-                  <Image
-                    src={cover}
-                    alt=""
-                    fill
-                    sizes="(max-width: 520px) 44vw, (max-width: 1024px) 24vw, 190px"
-                    className="object-cover transition-opacity duration-150 group-hover:opacity-90"
-                    unoptimized={cover.startsWith("/api/")}
-                  />
-                ) : (
-                  <span className="absolute inset-0 flex items-center justify-center bg-[linear-gradient(135deg,rgba(1,255,149,0.08),rgba(96,205,255,0.06)_55%,transparent)] text-white/35">
-                    {hasTracks ? (
-                      <Music2 className="h-8 w-8" strokeWidth={1.3} />
-                    ) : (
-                      <FolderOpen className="h-8 w-8" strokeWidth={1.3} />
-                    )}
-                  </span>
-                )}
-                <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
-                <span className="absolute left-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white/75">
-                  {String(folder.index + 1).padStart(2, "0")}
-                </span>
-                {folder.isNew ? (
-                  <span className="absolute right-1.5 top-1.5 inline-flex items-center gap-0.5 rounded bg-[#01ff95] px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-[#08120c]">
-                    <Sparkles className="h-2.5 w-2.5" /> Novo
-                  </span>
-                ) : null}
-                <span className="absolute bottom-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-[#01ff95] text-[#08120c] opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </span>
-              </span>
-              <span className="block min-w-0 px-0.5 pb-0.5 pt-2">
-                <span className="block truncate text-[12px] font-bold leading-snug text-white transition-colors duration-150 group-hover:text-[#01ff95] sm:text-[13px]">
-                  {formatStyleNameForDisplay(displayFolderName(folder.name))}
-                </span>
-                <span className="mt-0.5 flex items-center gap-1 text-[10px] font-medium text-white/45 sm:text-[11px]">
-                  {hasTracks ? (
-                    <Music2 className="h-3 w-3 shrink-0 text-[#60cdff]" />
+              <Link
+                href={href}
+                prefetch={false}
+                onMouseEnter={warm}
+                onPointerDown={warm}
+                onFocus={warm}
+                className="block p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#01ff95]/70"
+              >
+                <span className="relative block aspect-[16/11] overflow-hidden rounded-xl bg-[#090b0e]">
+                  {cover ? (
+                    <Image
+                      src={cover}
+                      alt=""
+                      fill
+                      sizes="(max-width: 520px) 44vw, (max-width: 1024px) 24vw, 220px"
+                      className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+                      unoptimized={cover.startsWith("/api/")}
+                    />
                   ) : (
-                    <FolderOpen className="h-3 w-3 shrink-0 text-[#60cdff]" />
+                    <span className="absolute inset-0 flex items-center justify-center bg-[linear-gradient(145deg,rgba(1,255,149,0.08),rgba(17,20,25,0.9)_55%,rgba(56,189,248,0.06))] text-white/25 transition-colors duration-200 group-hover:text-[#01ff95]/55">
+                      {hasTracks ? (
+                        <Music2 className="h-8 w-8" strokeWidth={1.3} />
+                      ) : (
+                        <FolderOpen className="h-8 w-8" strokeWidth={1.3} />
+                      )}
+                    </span>
                   )}
-                  <span className="truncate">{contentLabel}</span>
+                  <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090b0e]/80 via-transparent to-transparent" />
+                  <span className="absolute left-2 top-2 rounded-md bg-[#090b0e]/75 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white/70 backdrop-blur-sm">
+                    {String(folder.index + 1).padStart(2, "0")}
+                  </span>
+                  {folder.isNew ? (
+                    <span className="absolute bottom-2 left-2 inline-flex items-center gap-0.5 rounded-md bg-[#01ff95] px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-[#05100a]">
+                      <Sparkles className="h-2.5 w-2.5" /> Novo
+                    </span>
+                  ) : null}
+                  <span className="absolute bottom-2 right-2 flex h-7 w-7 translate-y-1 items-center justify-center rounded-full bg-[#01ff95] text-[#05100a] opacity-0 transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100">
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
                 </span>
-              </span>
-            </Link>
+                <span className="block min-w-0 px-1 pb-1 pt-2.5">
+                  <span className="block truncate text-[13px] font-bold leading-snug tracking-[-0.015em] text-white transition-colors duration-150 group-hover:text-[#01ff95]">
+                    {label}
+                  </span>
+                  <span className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-white/45">
+                    {hasTracks ? (
+                      <Music2 className="h-3 w-3 shrink-0 text-[#01ff95]/80" />
+                    ) : (
+                      <FolderOpen className="h-3 w-3 shrink-0 text-white/40" />
+                    )}
+                    <span className="truncate tabular-nums">{contentLabel}</span>
+                  </span>
+                </span>
+              </Link>
+
+              {canOpenDrive ? (
+                <div className="absolute right-3.5 top-3.5 z-10 opacity-90 transition-opacity duration-150 group-hover:opacity-100">
+                  <GoogleDriveFolderButton
+                    folderId={folder.id}
+                    canAccess={canOpenDrive}
+                    variant="icon"
+                    title={`Abrir ${label} no Google Drive`}
+                  />
+                </div>
+              ) : null}
+            </div>
           );
         })}
       </div>
