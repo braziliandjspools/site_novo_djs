@@ -43,7 +43,7 @@ import { VipUpgradeBanner } from "../VipUpgradeGate";
 import { useDownloaderSync } from "./DownloaderSyncContext";
 import { useMusicasSession } from "./MusicasSessionContext";
 import { useMusicasToast } from "./MusicasToast";
-import { useVipMusicPlayer } from "./VipMusicPlayerContext";
+import { useVipMusicPlayerControls, type DriveBreadcrumbItem } from "./VipMusicPlayerContext";
 import { pushRecentFolder } from "../lib/music-library-storage";
 import { stylesReadKey, weeksReadKey } from "../lib/read-state";
 import { useNewFolderHighlights } from "../lib/use-new-folder-highlights";
@@ -117,7 +117,7 @@ function formatUpdatedLabel(iso: string | null | undefined): string | null {
 export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { stop, toggleTrack, pause, playingFolderId, playingId, isPlaying } = useVipMusicPlayer();
+  const { toggleTrack, pause, playingFolderId, playingId, isPlaying } = useVipMusicPlayerControls();
   const { authenticated, hasVip, openLogin } = useMusicasSession();
   const sync = useDownloaderSync();
   const { showToast } = useMusicasToast();
@@ -347,12 +347,7 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
     };
   }, [slugPath]);
 
-  // Mantém o player ao navegar pastas (como pools DJ). Só limpa ao sair da árvore.
-  useEffect(() => {
-    return () => {
-      stop();
-    };
-  }, [stop]);
+  // O player (deck) vive no layout: navegar entre pastas não interrompe a música.
 
   const showingWeeks = useMemo(() => {
     if (!data || data.level !== "folders") return false;
@@ -725,36 +720,48 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
     (showingTracks || showingStyles) &&
     !(showingStyles && Boolean(weekSlug) && slugSegments.length === 2);
 
+  const folderBreadcrumbs = useMemo<DriveBreadcrumbItem[]>(
+    () =>
+      (data?.resolvedPath ?? []).map((part, index, all) => ({
+        label: displayFolderName(part.name),
+        href: folderHref(all.slice(0, index + 1).map((item) => item.slug)),
+      })),
+    [data?.resolvedPath],
+  );
+  const currentFolderHref = folderHref(slugSegments);
+
+  const warmFolder = useCallback(
+    (segments: string[]) => {
+      prefetchMusicasJson(resolveUrl(segments.join("/")));
+      router.prefetch(folderHref(segments));
+    },
+    [router],
+  );
+
   return (
     <div className={`music-updates-page w-full${isOctober2026Folder ? " updates-october-halloween-page" : ""}`}>
-      <div className="updates-page-actions mb-3 flex items-center gap-2">
-        <Link
-          href={homeParentHref}
-          prefetch={false}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 text-[12px] font-bold text-white/70 transition hover:border-[#60cdff]/40 hover:bg-[#60cdff]/10 hover:text-[#60cdff]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Voltar
-        </Link>
-        {data ? (
-          <CopyPackLinkButton
-            slugSegments={slugSegments}
-            label={`Copiar link de ${currentTitle}`}
-            className="h-9 w-9 rounded-full"
-          />
-        ) : null}
-      </div>
       <nav
         ref={breadcrumbNavRef}
         aria-label="Caminho das pastas"
-        className="updates-breadcrumb mb-5 flex w-full max-w-full items-center gap-1.5 overflow-x-auto rounded-2xl border border-[#60cdff]/15 bg-[#0d130f] p-2 text-xs shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="updates-breadcrumb mb-4 flex w-full max-w-full items-center gap-1 overflow-x-auto text-[12px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
+        <Link
+          href={homeParentHref}
+          aria-label="Voltar"
+          title="Voltar"
+          onPointerDown={() => {
+            if (parentSegments.length > 0) warmFolder(parentSegments);
+          }}
+          className="mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-md border border-white/10 bg-white/[0.03] text-white/70 transition-colors duration-150 hover:border-[#01ff95]/40 hover:text-[#01ff95]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+        </Link>
         <Link
           href="/musicas/atualizacoes"
           title="Voltar aos acervos"
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 font-semibold text-white/70 transition hover:border-[#60cdff]/40 hover:text-[#60cdff]"
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 font-semibold text-white/55 transition-colors duration-150 hover:bg-white/[0.04] hover:text-white"
         >
-          <Home className="h-3.5 w-3.5 text-[#60cdff]" aria-hidden />
+          <Home className="h-3.5 w-3.5 text-[#01ff95]" aria-hidden />
           Acervos
         </Link>
         {(data?.resolvedPath ?? []).map((part, index, all) => {
@@ -762,13 +769,13 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
           const isLast = index === all.length - 1;
           const label = displayFolderName(part.name);
           return (
-            <span key={`${part.id}-${part.slug}`} className="inline-flex shrink-0 items-center gap-1.5">
-              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#60cdff]/45" aria-hidden />
+            <span key={`${part.id}-${part.slug}`} className="inline-flex shrink-0 items-center gap-1">
+              <ChevronRight className="h-3 w-3 shrink-0 text-white/25" aria-hidden />
               {isLast ? (
                 <span
                   aria-current="page"
                   title={label}
-                  className="inline-flex h-9 max-w-[min(60vw,18rem)] items-center truncate rounded-xl border border-[#60cdff]/40 bg-[#60cdff]/15 px-3 font-bold text-[#8ad4ff] shadow-[0_0_18px_rgba(96,205,255,0.12)]"
+                  className="inline-flex h-8 max-w-[min(60vw,18rem)] items-center truncate rounded-md bg-[#01ff95]/10 px-2 font-bold text-[#01ff95]"
                 >
                   <span className="truncate">{label}</span>
                 </span>
@@ -776,7 +783,8 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
                 <Link
                   href={folderHref(hrefParts)}
                   title={label}
-                  className="inline-flex h-9 max-w-[min(42vw,14rem)] items-center rounded-xl border border-white/10 bg-white/[0.04] px-3 font-semibold text-white/65 transition hover:border-[#60cdff]/30 hover:bg-[#60cdff]/10 hover:text-white"
+                  onPointerDown={() => warmFolder(hrefParts)}
+                  className="inline-flex h-8 max-w-[min(42vw,14rem)] items-center rounded-md px-2 font-semibold text-white/55 transition-colors duration-150 hover:bg-white/[0.04] hover:text-white"
                 >
                   <span className="truncate">{label}</span>
                 </Link>
@@ -785,13 +793,20 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
           );
         })}
         {!data && (
-          <span className="inline-flex shrink-0 items-center gap-1.5">
-            <ChevronRight className="h-3.5 w-3.5 text-[#60cdff]/45" aria-hidden />
-            <span aria-current="page" className="inline-flex h-9 max-w-[min(60vw,18rem)] items-center truncate rounded-xl border border-[#60cdff]/40 bg-[#60cdff]/15 px-3 font-bold text-[#8ad4ff]">
+          <span className="inline-flex shrink-0 items-center gap-1">
+            <ChevronRight className="h-3 w-3 text-white/25" aria-hidden />
+            <span aria-current="page" className="inline-flex h-8 max-w-[min(60vw,18rem)] items-center truncate rounded-md bg-[#01ff95]/10 px-2 font-bold text-[#01ff95]">
               <span className="truncate">{currentTitle}</span>
             </span>
           </span>
         )}
+        {data && !showingTracks ? (
+          <CopyPackLinkButton
+            slugSegments={slugSegments}
+            label={`Copiar link de ${currentTitle}`}
+            className="ml-auto !h-8 !w-8 shrink-0 !rounded-md"
+          />
+        ) : null}
       </nav>
 
       {isOctober2026Folder ? (
@@ -841,19 +856,12 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
 
       {pageLoading ? (
         <div
-          className="mb-4 flex items-center justify-center rounded-2xl border border-[#60cdff]/25 bg-[#60cdff]/[0.06] px-4 py-5 text-center shadow-[0_0_24px_rgba(96,205,255,0.06)]"
+          className="mb-3 flex items-center gap-2 text-[12px] font-semibold text-[#01ff95]"
           role="status"
           aria-live="polite"
         >
-          <div className="flex max-w-xl items-center gap-3">
-            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[#60cdff]" aria-hidden />
-            <div>
-              <p className="text-sm font-bold text-white">Carregando página {currentPage}…</p>
-              <p className="mt-1 text-xs leading-relaxed text-white/50">
-                Aguarde um pouco. Se esta página tiver muitas músicas, o carregamento pode levar alguns segundos.
-              </p>
-            </div>
-          </div>
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+          Carregando página {currentPage}…
         </div>
       ) : null}
 
@@ -918,6 +926,9 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
                 canDownload={downloadEnabled}
                 relativePath={relativeStyleBase}
                 coverUrl={data.coverUrl}
+                albumTitle={displayFolderName(data.folderName)}
+                folderHref={currentFolderHref}
+                folderBreadcrumbs={folderBreadcrumbs}
                 layout="table"
                 filterPools={filterMeta?.scope === filterMetaScope ? filterMeta.filterPools : undefined}
                 filterStyles={filterMeta?.scope === filterMetaScope ? filterMeta.filterStyles : undefined}
@@ -994,63 +1005,75 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
                 belowImageUrl={isOctober2026Folder ? monthBannerUrl : null}
               />
             ) : null}
-            <div className="updates-track-toolbar flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <section
+              aria-label="Ações da pasta"
+              className="flex flex-col gap-3 rounded-lg border border-white/[0.06] bg-[#16191e] px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                {directTracks.length > 0 && playbackEnabled ? (
+                  <button
+                    type="button"
+                    onClick={() => void handlePackPlay()}
+                    disabled={playBusy}
+                    aria-label={packPlaying ? "Pausar pasta" : "Tocar pasta"}
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#01ff95] text-black transition-transform duration-150 hover:scale-105 active:scale-95 disabled:cursor-wait disabled:opacity-60"
+                  >
+                    {playBusy ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : packPlaying ? (
+                      <Pause className="h-4 w-4" fill="currentColor" />
+                    ) : (
+                      <Play className="ml-0.5 h-4 w-4" fill="currentColor" />
+                    )}
+                  </button>
+                ) : null}
                 <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#60cdff]">Faixas da pasta</p>
-                  <h1 className="truncate text-base font-bold text-white" title={currentTitle}>{currentTitle}</h1>
-                  <p className="text-[11px] text-white/45">
-                    Página {String(currentPage).padStart(2, "0")}
-                    {trackPageCount > 1 ? ` de ${String(trackPageCount).padStart(2, "0")}${tracksHasMore ? "+" : ""}` : ""}
-                    {" · "}
+                  <h1 className="truncate text-base font-bold tracking-tight text-white sm:text-lg" title={currentTitle}>
+                    {currentTitle}
+                  </h1>
+                  <p className="text-[11px] tabular-nums text-white/45">
                     {directTracks.length} {directTracks.length === 1 ? "faixa" : "faixas"}
+                    {trackPageCount > 1
+                      ? ` · pág. ${String(currentPage).padStart(2, "0")}/${String(trackPageCount).padStart(2, "0")}${tracksHasMore ? "+" : ""}`
+                      : ""}
                   </p>
                 </div>
-            </div>
-            <section className="updates-downloader-card w-full min-w-0 overflow-hidden rounded-2xl border border-[#60cdff]/35 bg-black">
-                <div className="h-1 w-full bg-[#60cdff]" />
-                <div className="flex flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#60cdff]">BRS Downloader</p>
-                    <h2 className="mt-1 text-base font-bold text-white">Baixe organizado por pool e por dia</h2>
-                    <p className="mt-1 max-w-xl text-sm leading-relaxed text-zinc-400">
-                      Copie o link desta pasta e cole no BRS Downloader. O app pergunta o dia, a pool e os estilos, e grava as músicas nas pastas certas.
-                    </p>
-                  </div>
-                  <CopyPackLinkButton
-                    slugSegments={slugSegments}
-                    filters={{ dia: dayFilter, pool: poolFilter, estilo: styleFilter }}
-                    label="Copiar link"
-                    showLabel
-                    className="!h-11 !w-auto !gap-2 !rounded-full !border-0 !bg-[#60cdff] !px-4 !text-black hover:!bg-[#8ad4ff] hover:!text-black"
-                  />
-                </div>
-            </section>
-            <section className="updates-action-bar" aria-label="Ações do acervo">
-              <p className="updates-action-label">Ações do acervo</p>
-              <div className="updates-action-buttons">
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <CopyPackLinkButton
+                  slugSegments={slugSegments}
+                  filters={{ dia: dayFilter, pool: poolFilter, estilo: styleFilter }}
+                  label="Copiar link para o BRS Downloader"
+                  className="!h-9 !w-9 !rounded-md"
+                />
                 <AtualizacoesDriveSyncButton
                   compact
                   label="Sincronizar"
-                  className="site-btn site-btn-ghost !h-11 !min-h-11 !w-full !rounded-xl !px-3 !py-2.5 text-xs sm:!w-auto sm:!px-4 sm:text-sm"
+                  className="!h-9 !min-h-9 !rounded-md !border !border-white/10 !bg-white/[0.03] !px-3 !text-xs !font-semibold !text-white/75 hover:!border-[#01ff95]/40 hover:!text-[#01ff95]"
                   onSynced={async () => {
                     setRefreshPending(true);
                     await loadBrowse({ forceRefresh: true });
                   }}
                 />
-                {directTracks.length > 0 && playbackEnabled ? (
-                  <button type="button" onClick={() => void handlePackPlay()} disabled={playBusy} className="site-btn site-btn-ghost !min-h-11 !w-full !rounded-xl !px-3 !py-2.5 text-xs disabled:cursor-wait disabled:opacity-50 sm:!w-auto sm:!px-4 sm:text-sm">
-                    {playBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : packPlaying ? <Pause className="h-4 w-4" fill="currentColor" /> : <Play className="h-4 w-4" fill="currentColor" />}
-                    {packPlaying ? "Pausar" : "Reproduzir"}
-                  </button>
-                ) : null}
                 {directTracks.length > 0 && downloadEnabled ? (
                   <>
-                    <button type="button" onClick={() => void handlePackSendToDownloader()} disabled={sendingPack} className="site-btn site-btn-ghost !min-h-11 !w-full !rounded-xl !px-3 !py-2.5 text-xs disabled:cursor-wait disabled:opacity-50 sm:!w-auto sm:!px-4 sm:text-sm">
-                      {sendingPack ? <Loader2 className="h-4 w-4 animate-spin" /> : <MonitorDown className="h-4 w-4" />}
+                    <button
+                      type="button"
+                      onClick={() => void handlePackSendToDownloader()}
+                      disabled={sendingPack}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#60cdff]/30 bg-[#60cdff]/10 px-3 text-xs font-semibold text-[#8ad4ff] transition-colors duration-150 hover:bg-[#60cdff]/20 disabled:cursor-wait disabled:opacity-50"
+                    >
+                      {sendingPack ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MonitorDown className="h-3.5 w-3.5" />}
                       Downloader
                     </button>
-                    <button type="button" onClick={() => void handlePackDownload()} disabled={directTracks.length > 50 || tracksHasMore || downloadingPack} className="site-btn site-btn-primary !min-h-11 !w-full !rounded-xl !px-3 !py-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-40 sm:!w-auto sm:!px-4 sm:text-sm">
-                      {downloadingPack ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                    <button
+                      type="button"
+                      onClick={() => void handlePackDownload()}
+                      disabled={directTracks.length > 50 || tracksHasMore || downloadingPack}
+                      title={directTracks.length > 50 || tracksHasMore ? "Pastas com mais de 50 faixas: use o Downloader" : undefined}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#01ff95] px-3 text-xs font-bold text-black transition-colors duration-150 hover:bg-[#5dffbb] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {downloadingPack ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
                       Baixar pasta
                     </button>
                   </>
@@ -1068,6 +1091,8 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
                 relativePath={tracksRelativePath}
                 coverUrl={data.coverUrl}
                 albumTitle={displayFolderName(data.folderName)}
+                folderHref={currentFolderHref}
+                folderBreadcrumbs={folderBreadcrumbs}
                 highlightTrackId={faixaId ?? undefined}
                 autoPlayTrackId={playbackEnabled && faixaId ? faixaId : undefined}
                 layout="table"

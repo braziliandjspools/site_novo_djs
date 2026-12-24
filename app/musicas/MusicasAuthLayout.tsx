@@ -9,6 +9,7 @@ import { MusicasTopNav } from "./MusicasSidebar";
 import { MusicasMobileNav } from "./components/MusicasMobileNav";
 import { MusicasGuestBanner } from "./VipUpgradeGate";
 import { VipMusicPlayerProvider } from "./components/VipMusicPlayerContext";
+import { BeatportDeckPlayer } from "./components/BeatportDeckPlayer";
 import { MusicasAuthShellSkeleton, MusicasCenterLoading } from "./components/MusicasSkeletons";
 import { DownloaderConfirmProvider } from "./components/DownloaderBulkConfirm";
 
@@ -26,6 +27,7 @@ export function MusicasAuthLayout({ children }: MusicasAuthLayoutProps) {
   const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const didBootRef = useRef(false);
+  const prevPathRef = useRef<string | null>(null);
 
   const goToLogin = useCallback(() => {
     const returnTo = pathname || "/musicas";
@@ -58,12 +60,14 @@ export function MusicasAuthLayout({ children }: MusicasAuthLayoutProps) {
   }, []);
 
   useEffect(() => {
+    const prev = prevPathRef.current;
+    prevPathRef.current = pathname;
     if (pathname === "/musicas/entrar") return;
+    // Busca sessão uma única vez no boot (ou ao voltar da tela de login) para evitar refetch a cada clique de pasta.
+    if (didBootRef.current && prev !== "/musicas/entrar") return;
     const showLoader = !didBootRef.current;
-    void (async () => {
-      await checkAccess({ showLoader });
-      didBootRef.current = true;
-    })();
+    didBootRef.current = true;
+    void checkAccess({ showLoader });
   }, [checkAccess, pathname]);
 
   async function handleLogout() {
@@ -91,7 +95,7 @@ export function MusicasAuthLayout({ children }: MusicasAuthLayoutProps) {
   if (loading) {
     if (pathname.startsWith("/musicas/atualizacoes")) {
       return (
-        <div className="flex min-h-screen items-center bg-[#202020]">
+        <div className="flex min-h-screen items-center bg-[#141619]">
           <MusicasCenterLoading label="Carregando atualizações…" />
         </div>
       );
@@ -105,7 +109,7 @@ export function MusicasAuthLayout({ children }: MusicasAuthLayoutProps) {
         <DownloaderConfirmProvider>
           <MusicasToastProvider>
             <VipMusicPlayerProvider canPlayFull={hasVip}>
-              <div className="musicas-theme flex min-h-screen w-full max-w-[100vw] flex-col overflow-x-clip bg-[#202020] text-white">
+              <div className="musicas-theme flex min-h-screen w-full max-w-[100vw] flex-col overflow-x-clip bg-[#141619] text-white">
                 <MusicasTopNav
                   authenticated={authenticated}
                   userName={userName}
@@ -117,11 +121,12 @@ export function MusicasAuthLayout({ children }: MusicasAuthLayoutProps) {
                 />
 
                 <main className="min-w-0 flex-1 overflow-x-clip">
-                  <div className="mx-auto w-full max-w-[1600px] px-3 pb-28 pt-4 sm:px-5 sm:pb-28 sm:pt-6 md:pb-10 lg:px-8">
+                  <div className="mx-auto w-full max-w-[1600px] px-3 pb-24 pt-3 sm:px-5 sm:pb-24 sm:pt-4 lg:px-8">
                     {!authenticated && !hasVip && <MusicasGuestBanner />}
                     {children}
                   </div>
                 </main>
+                <BeatportDeckPlayer />
                 <MusicasMobileNav />
               </div>
             </VipMusicPlayerProvider>

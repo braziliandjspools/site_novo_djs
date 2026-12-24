@@ -43,7 +43,11 @@ import { getTrackDownloadLabel } from "../lib/downloader-sync";
 import { useDownloaderSync } from "./DownloaderSyncContext";
 import { useMusicasSession } from "./MusicasSessionContext";
 import { useMusicasToast } from "./MusicasToast";
-import { useVipMusicPlayer } from "./VipMusicPlayerContext";
+import {
+  useVipMusicPlayerControls,
+  useVipMusicPlayerTime,
+  type DriveBreadcrumbItem,
+} from "./VipMusicPlayerContext";
 import { VipLockedPlayHint } from "../VipUpgradeGate";
 import { recordContinueFromTrack } from "../lib/music-library-storage";
 import { folderHref, formatUpdateDateLabel, parseUpdateDateFolder, slugifyFolderName, slugifyStyleName } from "../../lib/vip-music-slugs";
@@ -71,6 +75,8 @@ type VipMusicTrackListProps = {
   relativePath?: string;
   coverUrl?: string | null;
   albumTitle?: string | null;
+  folderHref?: string | null;
+  folderBreadcrumbs?: DriveBreadcrumbItem[];
   highlightTrackId?: string;
   autoPlayTrackId?: string;
   continueContext?: {
@@ -615,7 +621,7 @@ const StreamingTrackRow = memo(function StreamingTrackRow({
   );
 
   const progressBlock =
-    isActive && canPlay && showDuration ? (
+    false && isActive && canPlay && showDuration ? (
       <div className="mt-2 flex items-center gap-2">
         <span className="w-9 flex-shrink-0 font-mono text-[10px] tabular-nums text-white/40 sm:w-8">
           {formatTime(currentTime)}
@@ -948,6 +954,22 @@ function DiscographyTrackRow({
   );
 }
 
+function DurationReporter({
+  active,
+  id,
+  onReport,
+}: {
+  active: boolean;
+  id: string | null;
+  onReport: (id: string, value: number) => void;
+}) {
+  const { duration } = useVipMusicPlayerTime();
+  useEffect(() => {
+    if (active && id && duration > 0) onReport(id, duration);
+  }, [active, id, duration, onReport]);
+  return null;
+}
+
 export function VipMusicTrackList({
   folderId,
   tracks,
@@ -956,6 +978,8 @@ export function VipMusicTrackList({
   relativePath,
   coverUrl,
   albumTitle,
+  folderHref: currentFolderHref,
+  folderBreadcrumbs,
   highlightTrackId,
   autoPlayTrackId,
   continueContext,
@@ -989,15 +1013,12 @@ export function VipMusicTrackList({
     playingId,
     isPlaying: playerIsPlaying,
     loadingId,
-    currentTime,
-    duration,
-    progress,
     error,
     toggleTrack,
     queueTrackNext,
     seek,
     setFolderPlayback,
-  } = useVipMusicPlayer();
+  } = useVipMusicPlayerControls();
 
   const [focusedTrackId, setFocusedTrackId] = useState<string | null>(highlightTrackId ?? null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -1203,15 +1224,14 @@ export function VipMusicTrackList({
       loadMore: async () => loadMoreRef.current?.(),
       coverUrl: coverUrl ?? null,
       albumTitle: albumTitle ?? tracks[0]?.pack ?? null,
+      folderHref: currentFolderHref ?? null,
+      folderBreadcrumbs,
     });
-  }, [folderId, orderedTracks, hasMore, setFolderPlayback, coverUrl, albumTitle, tracks]);
+  }, [folderId, orderedTracks, hasMore, setFolderPlayback, coverUrl, albumTitle, tracks, currentFolderHref, folderBreadcrumbs]);
 
-  useEffect(() => {
-    if (!isThisFolder || !playingId || !(duration > 0)) return;
-    setDurationById((prev) =>
-      prev[playingId] === duration ? prev : { ...prev, [playingId]: duration },
-    );
-  }, [duration, isThisFolder, playingId]);
+  const reportDuration = useCallback((id: string, value: number) => {
+    setDurationById((prev) => (prev[id] === value ? prev : { ...prev, [id]: value }));
+  }, []);
 
   const activeId = isThisFolder ? (playingId ?? focusedTrackId ?? loadingId) : focusedTrackId;
   const selectedCount = selectedIds.size;
@@ -1609,7 +1629,7 @@ export function VipMusicTrackList({
       const isActive = activeId === track.id;
       const isPlaying = playerIsPlaying && isThisFolder && playingId === track.id;
       const displayDuration =
-        isActive && isThisFolder && duration > 0 ? duration : durationById[track.id] ?? 0;
+        durationById[track.id] ?? 0;
       return (
         <StreamingTrackRow
           key={track.id}
@@ -1625,8 +1645,8 @@ export function VipMusicTrackList({
           isBusy={isGlobalBusy && loadingId !== track.id}
           isHighlighted={highlightTrackId === track.id}
           albumCoverUrl={coverUrl}
-          progress={isActive && isThisFolder ? progress : 0}
-          currentTime={isActive && isThisFolder ? currentTime : 0}
+          progress={0}
+          currentTime={0}
           displayDuration={displayDuration}
           onToggle={() => void handleToggle(track.id)}
           onSeek={(ratio) => void handleSeek(ratio)}
@@ -1753,6 +1773,7 @@ export function VipMusicTrackList({
 
   return (
     <div className={`relative ${separateByFolderDate ? "space-y-4" : embedded ? "" : panelClass} ${layout === "table" ? "music-updates-premium" : ""}`}>
+      <DurationReporter active={isThisFolder} id={playingId} onReport={reportDuration} />
       {pageLoading ? (
         <MusicasTableLoadingOverlay label={`Carregando página ${String(page).padStart(2, "0")}…`} />
       ) : null}
@@ -1956,7 +1977,7 @@ export function VipMusicTrackList({
             const isActive = activeId === track.id;
             const isPlaying = playerIsPlaying && isThisFolder && playingId === track.id;
             const displayDuration =
-              isActive && isThisFolder && duration > 0 ? duration : durationById[track.id] ?? 0;
+              durationById[track.id] ?? 0;
             const menuActions: CollectionMenuAction[] = [
               { id: "play", label: "Reproduzir agora", icon: Play, onClick: () => void handleToggle(track.id) },
               {

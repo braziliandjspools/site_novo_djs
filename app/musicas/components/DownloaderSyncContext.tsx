@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   clearDownloaderQueue,
   fetchDownloaderSync,
@@ -25,7 +25,7 @@ type DownloaderSyncContextValue = {
 
 const DownloaderSyncContext = createContext<DownloaderSyncContextValue | null>(null);
 
-const POLL_MS = 5000;
+const POLL_MS = 8000;
 
 export function DownloaderSyncProvider({ children }: { children: React.ReactNode }) {
   const { authenticated, hasVip } = useMusicasSession();
@@ -38,21 +38,23 @@ export function DownloaderSyncProvider({ children }: { children: React.ReactNode
     jobsByFileId: {},
   });
   const [selectedTarget, setSelectedTarget] = useState<SendTarget | null>(null);
+  const lastSyncSigRef = useRef("");
 
   const refresh = useCallback(async () => {
     if (!enabled) return;
     try {
       const next = await fetchDownloaderSync();
-      setSync(next);
-      setError(null);
+      const sig = JSON.stringify(next);
+      if (sig !== lastSyncSigRef.current) {
+        lastSyncSigRef.current = sig;
+        setSync(next);
+      }
+      setError((prev) => (prev === null ? prev : null));
       setSelectedTarget((current) => {
         if (current && current !== "all") {
           const stillExists = next.devices.some((device) => device.deviceId === current);
-          if (!stillExists) {
-            // cai no fallback abaixo
-          } else {
+          if (stillExists) {
             const online = next.devices.filter((device) => device.isOnline);
-            // Com um PC só, não força targetDeviceId nos envios.
             if (online.length === 1) return null;
             return current;
           }
@@ -78,6 +80,7 @@ export function DownloaderSyncProvider({ children }: { children: React.ReactNode
 
   useEffect(() => {
     if (!enabled) {
+      lastSyncSigRef.current = "";
       setSync({ devices: [], totalQueueCount: 0, jobsByFileId: {} });
       setLoading(false);
       setSelectedTarget(null);
@@ -87,6 +90,7 @@ export function DownloaderSyncProvider({ children }: { children: React.ReactNode
     setLoading(true);
     void refresh();
     const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
       void refresh();
     }, POLL_MS);
     return () => clearInterval(timer);

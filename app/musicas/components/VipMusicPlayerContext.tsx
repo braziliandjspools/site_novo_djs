@@ -1,29 +1,45 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { useProtectedPlayer } from "../../hooks/useProtectedPlayer";
+import {
+  createContext,
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { useProtectedPlayer, type PlayerTimeSnapshot } from "../../hooks/useProtectedPlayer";
 import type { PreviewTrack } from "../../lib/google-drive";
 import { VIP_MUSIC_PREVIEW_SECONDS } from "../../lib/vip-music-preview";
 import { useMediaSession } from "../lib/media-session";
 import { playerTrackCoverUrl } from "../lib/player-track-cover";
 
-type FolderPlaybackState = {
+export type DriveBreadcrumbItem = {
+  label: string;
+  href: string;
+};
+
+export type FolderPlaybackState = {
   tracks: PreviewTrack[];
   hasMore: boolean;
   loadMore: () => Promise<{ tracks: PreviewTrack[]; hasMore: boolean } | null | undefined | void>;
   /** Capa da pasta/álbum para Media Session / UI. */
   coverUrl?: string | null;
-  /** Título do álbum/coleção exibido na notificação. */
+  /** Título do álbum/coleção exibido na notificação e no deck. */
   albumTitle?: string | null;
+  /** Link direto da pasta no site (/musicas/atualizacoes/...). */
+  folderHref?: string | null;
+  /** Caminho completo na hierarquia do Google Drive. */
+  folderBreadcrumbs?: DriveBreadcrumbItem[];
 };
 
-type VipMusicPlayerContextValue = {
+export type VipMusicPlayerControlsValue = {
   playingFolderId: string | null;
   playingId: string | null;
   loadingId: string | null;
-  currentTime: number;
-  duration: number;
-  progress: number;
   error: string | null;
   canPlay: boolean;
   canPlayFull: boolean;
@@ -33,26 +49,102 @@ type VipMusicPlayerContextValue = {
   currentTrack: PreviewTrack | null;
   isPlaying: boolean;
   currentCoverUrl: string | null;
+  currentAlbumTitle: string | null;
+  currentFolderHref: string | null;
+  currentFolderBreadcrumbs: DriveBreadcrumbItem[];
+  currentFolderTracks: PreviewTrack[];
+  currentFolderHasMore: boolean;
+  currentTrackIndex: number;
+  loadingMoreFolder: boolean;
   volume: number;
   setVolume: (value: number) => void;
   seekBy: (deltaSeconds: number) => Promise<void>;
+  seekToSeconds: (seconds: number) => Promise<void>;
   setFolderPlayback: (folderId: string, state: FolderPlaybackState) => void;
   registerTrackMeta: (track: PreviewTrack) => void;
   toggleTrack: (folderId: string, trackId: string) => Promise<void>;
   playQueue: (folderId: string, trackId: string, tracks: PreviewTrack[]) => Promise<void>;
+  playTrackFromCurrentFolder: (trackId: string) => Promise<void>;
+  loadMoreCurrentFolder: () => Promise<void>;
   /** Marca faixa para tocar após a atual (menu Adicionar à fila). */
   queueTrackNext: (folderId: string, trackId: string) => void;
   playNext: () => Promise<void>;
   playPrevious: () => Promise<void>;
   pause: () => void;
-  /** Para a reprodução e limpa o estado do player (ex.: ao sair da pasta). */
+  /** Para a reprodução e limpa o estado do player. */
   stop: () => void;
   seek: (ratio: number) => Promise<void>;
   clearPreviewEnded: () => void;
   isFolderPlaying: (folderId: string) => boolean;
 };
 
-const VipMusicPlayerContext = createContext<VipMusicPlayerContextValue | null>(null);
+export type VipMusicPlayerContextValue = VipMusicPlayerControlsValue & PlayerTimeSnapshot;
+
+type TimeStore = {
+  subscribe: (listener: () => void) => () => void;
+  getSnapshot: () => PlayerTimeSnapshot;
+  getServerSnapshot: () => PlayerTimeSnapshot;
+};
+
+const EMPTY_TIME: PlayerTimeSnapshot = {
+  currentTime: 0,
+  duration: 0,
+  progress: 0,
+};
+
+const EMPTY_BREADCRUMBS: DriveBreadcrumbItem[] = [];
+const EMPTY_TRACKS: PreviewTrack[] = [];
+
+const VipMusicPlayerControlsContext = createContext<VipMusicPlayerControlsValue | null>(null);
+const VipMusicPlayerTimeStoreContext = createContext<TimeStore | null>(null);
+
+const VipMediaSessionBridge = memo(function VipMediaSessionBridge({
+  track,
+  coverUrl,
+  albumTitle,
+  isPlaying,
+  isActive,
+  onPlay,
+  onPause,
+  onNext,
+  onPrevious,
+  onSeek,
+  onSeekBy,
+}: {
+  track: PreviewTrack | null;
+  coverUrl: string | null;
+  albumTitle: string | null;
+  isPlaying: boolean;
+  isActive: boolean;
+  onPlay: () => Promise<void>;
+  onPause: () => void;
+  onNext: () => Promise<void>;
+  onPrevious: () => Promise<void>;
+  onSeek: (seconds: number) => Promise<void>;
+  onSeekBy: (offset: number) => Promise<void>;
+}) {
+  const { currentTime, duration } = useVipMusicPlayerTime();
+
+  useMediaSession({
+    track,
+    coverUrl,
+    albumTitle,
+    isPlaying,
+    isActive,
+    duration,
+    position: duration > 0 ? Math.min(currentTime, duration) : currentTime,
+    handlers: {
+      onPlay,
+      onPause,
+      onNext,
+      onPrevious,
+      onSeek,
+      onSeekBy,
+    },
+  });
+
+  return null;
+});
 
 type VipMusicPlayerProviderProps = {
   children: React.ReactNode;
@@ -71,14 +163,20 @@ export function VipMusicPlayerProvider({
   const [currentTrack, setCurrentTrack] = useState<PreviewTrack | null>(null);
   const [currentCoverUrl, setCurrentCoverUrl] = useState<string | null>(null);
   const [currentAlbumTitle, setCurrentAlbumTitle] = useState<string | null>(null);
+  const [currentFolderHref, setCurrentFolderHref] = useState<string | null>(null);
+  const [currentFolderBreadcrumbs, setCurrentFolderBreadcrumbs] =
+    useState<DriveBreadcrumbItem[]>(EMPTY_BREADCRUMBS);
+  const [currentFolderTracks, setCurrentFolderTracks] = useState<PreviewTrack[]>(EMPTY_TRACKS);
+  const [currentFolderHasMore, setCurrentFolderHasMore] = useState(false);
+  const [loadingMoreFolder, setLoadingMoreFolder] = useState(false);
   const [previewEnded, setPreviewEnded] = useState(false);
+
   const playingFolderIdRef = useRef<string | null>(null);
   const playRef = useRef<(trackId: string) => Promise<void>>(async () => {});
   const canPlayFullRef = useRef(canPlayFull);
   canPlayFullRef.current = canPlayFull;
   const previewSecondsRef = useRef(previewSeconds);
   previewSecondsRef.current = previewSeconds;
-  const currentTimeRef = useRef(0);
   /** Próxima faixa forçada pelo menu "Adicionar à fila". */
   const pendingNextIdRef = useRef<string | null>(null);
 
@@ -90,71 +188,58 @@ export function VipMusicPlayerProvider({
     if (!folderId) {
       setCurrentCoverUrl(null);
       setCurrentAlbumTitle(null);
+      setCurrentFolderHref(null);
+      setCurrentFolderBreadcrumbs(EMPTY_BREADCRUMBS);
+      setCurrentFolderTracks(EMPTY_TRACKS);
+      setCurrentFolderHasMore(false);
       return;
     }
     const folder = foldersRef.current.get(folderId);
     setCurrentCoverUrl(folder?.coverUrl?.trim() || null);
     setCurrentAlbumTitle(folder?.albumTitle?.trim() || null);
+    setCurrentFolderHref(folder?.folderHref?.trim() || null);
+    setCurrentFolderBreadcrumbs(
+      folder?.folderBreadcrumbs && folder.folderBreadcrumbs.length > 0
+        ? folder.folderBreadcrumbs
+        : EMPTY_BREADCRUMBS,
+    );
+    setCurrentFolderTracks(folder?.tracks ?? EMPTY_TRACKS);
+    setCurrentFolderHasMore(Boolean(folder?.hasMore));
   }, []);
 
-  const playNextAfter = useCallback(async (endedTrackId: string) => {
-    if (advancingRef.current) return;
-    advancingRef.current = true;
+  const playNextAfter = useCallback(
+    async (endedTrackId: string) => {
+      if (advancingRef.current) return;
+      advancingRef.current = true;
 
-    try {
-      const folderId = playingFolderIdRef.current;
-      if (!folderId) {
-        if (!canPlayFullRef.current) setPreviewEnded(true);
-        return;
-      }
-
-      const folder = foldersRef.current.get(folderId);
-      if (!folder) {
-        if (!canPlayFullRef.current) setPreviewEnded(true);
-        return;
-      }
-
-      const pendingId = pendingNextIdRef.current;
-      if (pendingId) {
-        pendingNextIdRef.current = null;
-        const pending = folder.tracks.find((track) => track.id === pendingId);
-        if (pending) {
-          setPreviewEnded(false);
-          setCurrentTrack(pending);
-          await playRef.current(pending.id);
+      try {
+        const folderId = playingFolderIdRef.current;
+        if (!folderId) {
+          if (!canPlayFullRef.current) setPreviewEnded(true);
           return;
         }
-      }
 
-      let tracks = folder.tracks;
-      let index = tracks.findIndex((track) => track.id === endedTrackId);
+        const folder = foldersRef.current.get(folderId);
+        if (!folder) {
+          if (!canPlayFullRef.current) setPreviewEnded(true);
+          return;
+        }
 
-      if (index >= 0 && index < tracks.length - 1) {
-        const next = tracks[index + 1];
-        setPreviewEnded(false);
-        setCurrentTrack(next);
-        await playRef.current(next.id);
-        return;
-      }
-
-      if (folder.hasMore && index === tracks.length - 1) {
-        const loaded = await folder.loadMore();
-        if (loaded) {
-          tracks = loaded.tracks;
-          foldersRef.current.set(folderId, {
-            ...folder,
-            tracks: loaded.tracks,
-            hasMore: loaded.hasMore,
-          });
-        } else {
-          const updated = foldersRef.current.get(folderId);
-          if (!updated) {
-            if (!canPlayFullRef.current) setPreviewEnded(true);
+        const pendingId = pendingNextIdRef.current;
+        if (pendingId) {
+          pendingNextIdRef.current = null;
+          const pending = folder.tracks.find((track) => track.id === pendingId);
+          if (pending) {
+            setPreviewEnded(false);
+            setCurrentTrack(pending);
+            await playRef.current(pending.id);
             return;
           }
-          tracks = updated.tracks;
         }
-        index = tracks.findIndex((track) => track.id === endedTrackId);
+
+        let tracks = folder.tracks;
+        let index = tracks.findIndex((track) => track.id === endedTrackId);
+
         if (index >= 0 && index < tracks.length - 1) {
           const next = tracks[index + 1];
           setPreviewEnded(false);
@@ -162,15 +247,51 @@ export function VipMusicPlayerProvider({
           await playRef.current(next.id);
           return;
         }
-      }
 
-      if (!canPlayFullRef.current) setPreviewEnded(true);
-    } catch {
-      if (!canPlayFullRef.current) setPreviewEnded(true);
-    } finally {
-      advancingRef.current = false;
-    }
-  }, []);
+        if (folder.hasMore && index === tracks.length - 1) {
+          setLoadingMoreFolder(true);
+          try {
+            const loaded = await folder.loadMore();
+            if (loaded) {
+              tracks = loaded.tracks;
+              for (const t of loaded.tracks) trackMetaRef.current.set(t.id, t);
+              foldersRef.current.set(folderId, {
+                ...folder,
+                tracks: loaded.tracks,
+                hasMore: loaded.hasMore,
+              });
+              syncFolderVisuals(folderId);
+            } else {
+              const updated = foldersRef.current.get(folderId);
+              if (!updated) {
+                if (!canPlayFullRef.current) setPreviewEnded(true);
+                return;
+              }
+              tracks = updated.tracks;
+            }
+          } finally {
+            setLoadingMoreFolder(false);
+          }
+
+          index = tracks.findIndex((track) => track.id === endedTrackId);
+          if (index >= 0 && index < tracks.length - 1) {
+            const next = tracks[index + 1];
+            setPreviewEnded(false);
+            setCurrentTrack(next);
+            await playRef.current(next.id);
+            return;
+          }
+        }
+
+        if (!canPlayFullRef.current) setPreviewEnded(true);
+      } catch {
+        if (!canPlayFullRef.current) setPreviewEnded(true);
+      } finally {
+        advancingRef.current = false;
+      }
+    },
+    [syncFolderVisuals],
+  );
 
   const handleEnded = useCallback(
     (endedTrackId: string) => {
@@ -181,18 +302,22 @@ export function VipMusicPlayerProvider({
 
   const player = useProtectedPlayer({
     getStreamUrl: (id) => `/api/musicas/stream/${id}`,
+    emitTimeToState: false,
     onEnded: (trackId) => {
       void handleEnded(trackId);
     },
   });
 
-  currentTimeRef.current = player.currentTime;
+  const playerPlay = player.play;
+  const playerPause = player.pause;
+  const playerSeek = player.seek;
+  const playerGetTimeSnapshot = player.getTimeSnapshot;
 
   playRef.current = async (trackId: string) => {
     setPreviewEnded(false);
     setCurrentTrack(trackMetaRef.current.get(trackId) ?? null);
     try {
-      await player.play(trackId);
+      await playerPlay(trackId);
     } catch {
       /* erro registrado no state do player */
     }
@@ -200,7 +325,18 @@ export function VipMusicPlayerProvider({
 
   const setFolderPlayback = useCallback(
     (folderId: string, state: FolderPlaybackState) => {
-      foldersRef.current.set(folderId, state);
+      const prev = foldersRef.current.get(folderId);
+      const merged: FolderPlaybackState = {
+        ...state,
+        coverUrl: state.coverUrl ?? prev?.coverUrl,
+        albumTitle: state.albumTitle ?? prev?.albumTitle,
+        folderHref: state.folderHref ?? prev?.folderHref,
+        folderBreadcrumbs:
+          state.folderBreadcrumbs && state.folderBreadcrumbs.length > 0
+            ? state.folderBreadcrumbs
+            : prev?.folderBreadcrumbs,
+      };
+      foldersRef.current.set(folderId, merged);
       for (const track of state.tracks) {
         trackMetaRef.current.set(track.id, track);
       }
@@ -228,6 +364,8 @@ export function VipMusicPlayerProvider({
         loadMore: async () => {},
         coverUrl: existing?.coverUrl,
         albumTitle: existing?.albumTitle,
+        folderHref: existing?.folderHref,
+        folderBreadcrumbs: existing?.folderBreadcrumbs,
       });
       playingFolderIdRef.current = folderId;
       setPlayingFolderId(folderId);
@@ -235,19 +373,19 @@ export function VipMusicPlayerProvider({
       setCurrentTrack(tracks.find((track) => track.id === trackId) ?? null);
       setPreviewEnded(false);
       try {
-        await player.play(trackId);
+        await playerPlay(trackId);
       } catch {
         /* erro registrado no state do player */
       }
     },
-    [player, syncFolderVisuals],
+    [playerPlay, syncFolderVisuals],
   );
 
   const toggleTrack = useCallback(
     async (folderId: string, trackId: string) => {
       if (!canPlayFullRef.current) return;
       if (player.playingId === trackId && playingFolderIdRef.current === folderId) {
-        player.pause();
+        playerPause();
         return;
       }
       playingFolderIdRef.current = folderId;
@@ -256,22 +394,56 @@ export function VipMusicPlayerProvider({
       setCurrentTrack(trackMetaRef.current.get(trackId) ?? null);
       setPreviewEnded(false);
       try {
-        await player.play(trackId);
+        await playerPlay(trackId);
       } catch {
         /* erro registrado no state do player */
       }
     },
-    [player, syncFolderVisuals],
+    [player.playingId, playerPause, playerPlay, syncFolderVisuals],
   );
 
-  const queueTrackNext = useCallback((folderId: string, trackId: string) => {
-    if (!canPlayFullRef.current) return;
-    if (playingFolderIdRef.current !== folderId || !player.playingId) {
-      void toggleTrack(folderId, trackId);
-      return;
+  const playTrackFromCurrentFolder = useCallback(
+    async (trackId: string) => {
+      const folderId = playingFolderIdRef.current;
+      if (!folderId) return;
+      await toggleTrack(folderId, trackId);
+    },
+    [toggleTrack],
+  );
+
+  const loadMoreCurrentFolder = useCallback(async () => {
+    const folderId = playingFolderIdRef.current;
+    if (!folderId || loadingMoreFolder) return;
+    const folder = foldersRef.current.get(folderId);
+    if (!folder || !folder.hasMore) return;
+    setLoadingMoreFolder(true);
+    try {
+      const loaded = await folder.loadMore();
+      if (loaded) {
+        for (const t of loaded.tracks) trackMetaRef.current.set(t.id, t);
+        foldersRef.current.set(folderId, {
+          ...folder,
+          tracks: loaded.tracks,
+          hasMore: loaded.hasMore,
+        });
+        syncFolderVisuals(folderId);
+      }
+    } finally {
+      setLoadingMoreFolder(false);
     }
-    pendingNextIdRef.current = trackId;
-  }, [player.playingId, toggleTrack]);
+  }, [loadingMoreFolder, syncFolderVisuals]);
+
+  const queueTrackNext = useCallback(
+    (folderId: string, trackId: string) => {
+      if (!canPlayFullRef.current) return;
+      if (playingFolderIdRef.current !== folderId || !player.playingId) {
+        void toggleTrack(folderId, trackId);
+        return;
+      }
+      pendingNextIdRef.current = trackId;
+    },
+    [player.playingId, toggleTrack],
+  );
 
   const playNext = useCallback(async () => {
     const id = player.playingId ?? currentTrack?.id;
@@ -288,11 +460,11 @@ export function VipMusicPlayerProvider({
     const activeId = player.playingId ?? currentTrack?.id;
     if (!activeId) return;
 
-    if (currentTimeRef.current > 3) {
-      await player.seek(0);
+    if (playerGetTimeSnapshot().currentTime > 3) {
+      await playerSeek(0);
       if (!player.playingId) {
         try {
-          await player.play(activeId);
+          await playerPlay(activeId);
         } catch {
           /* ignore */
         }
@@ -302,10 +474,10 @@ export function VipMusicPlayerProvider({
 
     const index = folder.tracks.findIndex((track) => track.id === activeId);
     if (index <= 0) {
-      await player.seek(0);
+      await playerSeek(0);
       if (!player.playingId) {
         try {
-          await player.play(activeId);
+          await playerPlay(activeId);
         } catch {
           /* ignore */
         }
@@ -318,15 +490,15 @@ export function VipMusicPlayerProvider({
     setPreviewEnded(false);
     setCurrentTrack(prev);
     try {
-      await player.play(prev.id);
+      await playerPlay(prev.id);
     } catch {
       /* ignore */
     }
-  }, [player, currentTrack?.id]);
+  }, [currentTrack?.id, player.playingId, playerGetTimeSnapshot, playerPlay, playerSeek]);
 
   const seek = useCallback(
     async (ratio: number) => {
-      const rawDuration = player.duration;
+      const rawDuration = playerGetTimeSnapshot().duration || player.duration;
       const limit = previewSecondsRef.current;
 
       if (!canPlayFullRef.current) {
@@ -334,39 +506,32 @@ export function VipMusicPlayerProvider({
           Number.isFinite(rawDuration) && rawDuration > 0 ? Math.min(rawDuration, limit) : limit;
         const targetTime = Math.max(0, Math.min(1, ratio)) * effectiveDuration;
         const fullDuration = Number.isFinite(rawDuration) && rawDuration > 0 ? rawDuration : limit;
-        await player.seek(Math.min(1, targetTime / fullDuration));
+        await playerSeek(Math.min(1, targetTime / fullDuration));
         return;
       }
 
-      await player.seek(ratio);
+      await playerSeek(ratio);
     },
-    [player],
+    [player.duration, playerGetTimeSnapshot, playerSeek],
   );
 
   const seekToSeconds = useCallback(
     async (seconds: number) => {
-      const rawDuration = player.duration;
+      const rawDuration = playerGetTimeSnapshot().duration || player.duration;
       if (!Number.isFinite(rawDuration) || rawDuration <= 0) return;
       const clamped = Math.max(0, Math.min(seconds, rawDuration));
-      await player.seek(clamped / rawDuration);
+      await playerSeek(clamped / rawDuration);
     },
-    [player],
+    [player.duration, playerGetTimeSnapshot, playerSeek],
   );
 
   const seekBySeconds = useCallback(
     async (offset: number) => {
-      await seekToSeconds(currentTimeRef.current + offset);
+      const now = playerGetTimeSnapshot().currentTime;
+      await seekToSeconds(now + offset);
     },
-    [seekToSeconds],
+    [playerGetTimeSnapshot, seekToSeconds],
   );
-
-  useEffect(() => {
-    if (canPlayFull || !player.playingId) return;
-    if (player.currentTime < previewSeconds) return;
-    const endedId = player.playingId;
-    player.pause();
-    void playNextAfter(endedId);
-  }, [canPlayFull, player.currentTime, player.playingId, player.pause, previewSeconds, playNextAfter]);
 
   const isFolderPlaying = useCallback(
     (folderId: string) =>
@@ -376,79 +541,58 @@ export function VipMusicPlayerProvider({
 
   useEffect(() => {
     if (player.playingId) {
-      setCurrentTrack(trackMetaRef.current.get(player.playingId) ?? null);
+      setCurrentTrack((prev) => trackMetaRef.current.get(player.playingId!) ?? prev);
     }
   }, [player.playingId]);
-
-  const displayDuration = useMemo(() => {
-    if (!isPreviewMode) return player.duration;
-    if (Number.isFinite(player.duration) && player.duration > 0) {
-      return Math.min(player.duration, previewSeconds);
-    }
-    return previewSeconds;
-  }, [isPreviewMode, player.duration, previewSeconds]);
-
-  const displayProgress = useMemo(() => {
-    if (displayDuration <= 0) return 0;
-    return Math.min(100, (Math.min(player.currentTime, displayDuration) / displayDuration) * 100);
-  }, [displayDuration, player.currentTime]);
 
   const clearPreviewEnded = useCallback(() => setPreviewEnded(false), []);
 
   const stop = useCallback(() => {
-    player.pause();
+    playerPause();
     playingFolderIdRef.current = null;
     setPlayingFolderId(null);
     setCurrentTrack(null);
     syncFolderVisuals(null);
     setPreviewEnded(false);
-  }, [player.pause, syncFolderVisuals]);
+  }, [playerPause, syncFolderVisuals]);
+
+  const currentTrackIndex = useMemo(() => {
+    const id = currentTrack?.id ?? player.playingId ?? player.loadingId;
+    if (!id || currentFolderTracks.length === 0) return -1;
+    return currentFolderTracks.findIndex((t) => t.id === id);
+  }, [currentFolderTracks, currentTrack?.id, player.loadingId, player.playingId]);
 
   const isPlaying = player.playingId !== null && player.loadingId === null;
-  // Notificação Android: permanece "playing"/ativa enquanto a próxima faixa carrega.
   const mediaSessionPlaying =
-    Boolean(currentTrack) &&
-    (player.loadingId !== null || player.playingId !== null);
+    Boolean(currentTrack) && (player.loadingId !== null || player.playingId !== null);
   const mediaActive =
     Boolean(currentTrack) || Boolean(player.loadingId) || Boolean(player.playingId);
 
-  useMediaSession({
-    track: currentTrack,
-    coverUrl: currentTrack ? playerTrackCoverUrl(currentTrack) : currentCoverUrl,
-    albumTitle: currentAlbumTitle || currentTrack?.album || currentTrack?.pack || null,
-    isPlaying: mediaSessionPlaying,
-    isActive: mediaActive,
-    duration: displayDuration,
-    position: Math.min(player.currentTime, displayDuration),
-    handlers: {
-      onPlay: async () => {
-        if (!canPlayFullRef.current) return;
-        const id = currentTrack?.id;
-        if (!id) return;
-        try {
-          await player.play(id);
-        } catch {
-          /* ignore */
-        }
-      },
-      onPause: () => {
-        player.pause();
-      },
-      onNext: () => playNext(),
-      onPrevious: () => playPrevious(),
-      onSeek: (seconds) => seekToSeconds(seconds),
-      onSeekBy: (offset) => seekBySeconds(offset),
-    },
-  });
+  const handleMediaPlay = useCallback(async () => {
+    if (!canPlayFullRef.current) return;
+    const id = currentTrack?.id;
+    if (!id) return;
+    try {
+      await playerPlay(id);
+    } catch {
+      /* ignore */
+    }
+  }, [currentTrack?.id, playerPlay]);
 
-  const value = useMemo(
+  const timeStore = useMemo<TimeStore>(
+    () => ({
+      subscribe: player.subscribeTime,
+      getSnapshot: player.getTimeSnapshot,
+      getServerSnapshot: () => EMPTY_TIME,
+    }),
+    [player.getTimeSnapshot, player.subscribeTime],
+  );
+
+  const controlsValue = useMemo<VipMusicPlayerControlsValue>(
     () => ({
       playingFolderId,
       playingId: player.playingId,
       loadingId: player.loadingId,
-      currentTime: Math.min(player.currentTime, displayDuration),
-      duration: displayDuration,
-      progress: displayProgress,
       error: player.error,
       canPlay: canPlayFull,
       canPlayFull,
@@ -458,17 +602,27 @@ export function VipMusicPlayerProvider({
       currentTrack,
       isPlaying,
       currentCoverUrl,
+      currentAlbumTitle,
+      currentFolderHref,
+      currentFolderBreadcrumbs,
+      currentFolderTracks,
+      currentFolderHasMore,
+      currentTrackIndex,
+      loadingMoreFolder,
       volume: player.volume,
       setVolume: player.setVolume,
       seekBy: seekBySeconds,
+      seekToSeconds,
       setFolderPlayback,
       registerTrackMeta,
       toggleTrack,
       playQueue,
+      playTrackFromCurrentFolder,
+      loadMoreCurrentFolder,
       queueTrackNext,
       playNext,
       playPrevious,
-      pause: player.pause,
+      pause: playerPause,
       stop,
       seek,
       clearPreviewEnded,
@@ -478,13 +632,9 @@ export function VipMusicPlayerProvider({
       playingFolderId,
       player.playingId,
       player.loadingId,
-      player.currentTime,
       player.error,
-      player.pause,
       player.volume,
       player.setVolume,
-      displayDuration,
-      displayProgress,
       canPlayFull,
       isPreviewMode,
       previewSeconds,
@@ -492,14 +642,25 @@ export function VipMusicPlayerProvider({
       currentTrack,
       isPlaying,
       currentCoverUrl,
+      currentAlbumTitle,
+      currentFolderHref,
+      currentFolderBreadcrumbs,
+      currentFolderTracks,
+      currentFolderHasMore,
+      currentTrackIndex,
+      loadingMoreFolder,
       seekBySeconds,
+      seekToSeconds,
       setFolderPlayback,
       registerTrackMeta,
       toggleTrack,
       playQueue,
+      playTrackFromCurrentFolder,
+      loadMoreCurrentFolder,
       queueTrackNext,
       playNext,
       playPrevious,
+      playerPause,
       stop,
       seek,
       clearPreviewEnded,
@@ -507,11 +668,54 @@ export function VipMusicPlayerProvider({
     ],
   );
 
-  return <VipMusicPlayerContext.Provider value={value}>{children}</VipMusicPlayerContext.Provider>;
+  const mediaCover = currentTrack ? playerTrackCoverUrl(currentTrack) : currentCoverUrl;
+  const mediaAlbum = currentAlbumTitle || currentTrack?.album || currentTrack?.pack || null;
+
+  return (
+    <VipMusicPlayerTimeStoreContext.Provider value={timeStore}>
+      <VipMusicPlayerControlsContext.Provider value={controlsValue}>
+        <VipMediaSessionBridge
+          track={currentTrack}
+          coverUrl={mediaCover}
+          albumTitle={mediaAlbum}
+          isPlaying={mediaSessionPlaying}
+          isActive={mediaActive}
+          onPlay={handleMediaPlay}
+          onPause={playerPause}
+          onNext={playNext}
+          onPrevious={playPrevious}
+          onSeek={seekToSeconds}
+          onSeekBy={seekBySeconds}
+        />
+        {children}
+      </VipMusicPlayerControlsContext.Provider>
+    </VipMusicPlayerTimeStoreContext.Provider>
+  );
 }
 
-export function useVipMusicPlayer() {
-  const ctx = useContext(VipMusicPlayerContext);
-  if (!ctx) throw new Error("useVipMusicPlayer must be used within VipMusicPlayerProvider");
+/**
+ * Controles e metadados do player SEM ticks de tempo (0 re-renders durante a reprodução).
+ * Use este hook em listas de faixas, páginas de pastas e botões de play.
+ */
+export function useVipMusicPlayerControls(): VipMusicPlayerControlsValue {
+  const ctx = useContext(VipMusicPlayerControlsContext);
+  if (!ctx) throw new Error("useVipMusicPlayerControls must be used within VipMusicPlayerProvider");
   return ctx;
+}
+
+/**
+ * Assinatura isolada de tempo/progresso (via useSyncExternalStore).
+ * Use apenas no scrubber/waveform do player.
+ */
+export function useVipMusicPlayerTime(): PlayerTimeSnapshot {
+  const store = useContext(VipMusicPlayerTimeStoreContext);
+  if (!store) throw new Error("useVipMusicPlayerTime must be used within VipMusicPlayerProvider");
+  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
+}
+
+/** Hook completo compatível com consumidores legados (controles + tempo). */
+export function useVipMusicPlayer(): VipMusicPlayerContextValue {
+  const controls = useVipMusicPlayerControls();
+  const time = useVipMusicPlayerTime();
+  return useMemo(() => ({ ...controls, ...time }), [controls, time]);
 }
