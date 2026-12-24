@@ -33,7 +33,6 @@ import { monthsReadKey } from "../lib/read-state";
 import { useNewFolderHighlights } from "../lib/use-new-folder-highlights";
 import { autoSyncDriveOnEnter, readLastAutoSync } from "../lib/auto-drive-sync";
 import { AtualizacoesNatalBanner } from "./AtualizacoesNatalBanner";
-import { AtualizacoesSyncNotice } from "./AtualizacoesSyncNotice";
 import { GoogleDriveFolderButton } from "./GoogleDriveFolderButton";
 import { MusicasCenterLoading } from "./MusicasSkeletons";
 import { VipUpgradeBanner } from "../VipUpgradeGate";
@@ -393,8 +392,6 @@ export function AtualizacoesRootClient() {
           </div>
         </div>
       </header>
-
-      <AtualizacoesSyncNotice />
 
       {!hasVip && <VipUpgradeBanner />}
 

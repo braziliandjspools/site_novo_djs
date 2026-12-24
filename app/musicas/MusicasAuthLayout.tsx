@@ -12,6 +12,7 @@ import { VipMusicPlayerProvider } from "./components/VipMusicPlayerContext";
 import { BeatportDeckPlayer } from "./components/BeatportDeckPlayer";
 import { MusicasAuthShellSkeleton, MusicasCenterLoading } from "./components/MusicasSkeletons";
 import { DownloaderConfirmProvider } from "./components/DownloaderBulkConfirm";
+import { AtualizacoesSyncNotice } from "./components/AtualizacoesSyncNotice";
 
 type MusicasAuthLayoutProps = {
   children: React.ReactNode;
@@ -122,6 +123,7 @@ export function MusicasAuthLayout({ children }: MusicasAuthLayoutProps) {
 
                 <main className="min-w-0 flex-1 overflow-x-clip">
                   <div className="mx-auto w-full max-w-[1600px] px-3 pb-24 pt-3 sm:px-5 sm:pb-24 sm:pt-4 lg:px-8">
+                    <AtualizacoesSyncNotice />
                     {!authenticated && !hasVip && <MusicasGuestBanner />}
                     {children}
                   </div>

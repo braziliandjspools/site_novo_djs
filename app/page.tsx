@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Hero } from "./components/Hero";
+import { AtualizacoesSyncNotice } from "./musicas/components/AtualizacoesSyncNotice";
 import { HomeProductions } from "./components/HomeProductions";
 import { listPublishedProductions } from "./lib/brs-productions";
 import { IconBox } from "./components/IconBox";
@@ -241,6 +242,11 @@ export default async function Home() {
   return (
     <div className="flex min-h-screen flex-col">
       <JsonLd data={faqJsonLd(SITE_FAQS)} />
+      <div className="bg-[#090b0e] px-4 pt-5 sm:px-6">
+        <div className="mx-auto max-w-6xl">
+          <AtualizacoesSyncNotice className="mb-0" />
+        </div>
+      </div>
       <Hero />
 
       {/* Acesso direto às áreas mais utilizadas pelos DJs */}
