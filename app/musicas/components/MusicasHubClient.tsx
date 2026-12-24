@@ -23,7 +23,6 @@ import { MusicasPageSkeleton } from "./MusicasSkeletons";
 import { VipUpgradeBanner } from "../VipUpgradeGate";
 import { useMusicasSession } from "./MusicasSessionContext";
 import { MusicasProductionsSection } from "./MusicasProductionsSection";
-import { DecemberUpdatesPromo } from "./DecemberUpdatesPromo";
 
 export function MusicasHubClient() {
   const { authenticated, hasVip } = useMusicasSession();
@@ -77,10 +76,10 @@ export function MusicasHubClient() {
   }
 
   return (
-    <div className="w-full space-y-9">
+    <div className="w-full space-y-5 sm:space-y-8">
       <header>
         <h1 className="sr-only">Músicas</h1>
-        <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141414]">
+        <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111419]">
           <Image
             src={MUSICAS_HUB_BANNER_SRC}
             alt="Brazilian Remix Service"
@@ -91,34 +90,34 @@ export function MusicasHubClient() {
             className="h-auto w-full object-cover object-center"
           />
         </div>
-        <div className="mx-auto mt-6 max-w-3xl">
-          <nav aria-label="Seções do acervo" className="flex flex-wrap items-center justify-center gap-3">
+        <div className="mx-auto mt-4 max-w-3xl sm:mt-6">
+          <nav aria-label="Seções do acervo" className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-3">
             <Link
               href="/musicas/atualizacoes/"
               prefetch={false}
-              className="inline-flex h-11 min-w-[168px] items-center justify-center gap-2 rounded-full bg-[#60cdff] px-6 text-sm font-extrabold text-black shadow-[0_10px_28px_rgba(96,205,255,0.28)] transition hover:bg-[#8ad4ff]"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#01ff95] px-4 text-xs font-extrabold text-[#05100a] shadow-[0_10px_24px_-10px_rgba(1,255,149,0.55)] transition hover:bg-[#4dffb5] active:scale-[0.98] sm:min-w-[172px] sm:px-6 sm:text-sm"
             >
-              <RefreshCw className="h-4 w-4" aria-hidden />
+              <RefreshCw className="h-4 w-4 shrink-0" aria-hidden />
               Atualizações
             </Link>
             <Link
               href="/musicas/artistas"
               prefetch={false}
-              className="inline-flex h-11 min-w-[168px] items-center justify-center gap-2 rounded-full border border-[#60cdff]/70 bg-[#60cdff]/10 px-6 text-sm font-extrabold text-[#60cdff] transition hover:border-[#60cdff] hover:bg-[#60cdff]/18 hover:text-[#8ad4ff]"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#111419] px-4 text-xs font-extrabold text-white/90 transition hover:border-[#01ff95]/45 hover:text-[#01ff95] active:scale-[0.98] sm:min-w-[172px] sm:px-6 sm:text-sm"
             >
-              <Mic2 className="h-4 w-4" aria-hidden />
+              <Mic2 className="h-4 w-4 shrink-0 text-[#38bdf8]" aria-hidden />
               Artistas
             </Link>
           </nav>
         </div>
-        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/10 pt-5">
-            {home?.stats.trackCount ? <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs font-semibold text-white/80"><Music2 className="h-3.5 w-3.5 text-[#8ad4ff]" />{home.stats.trackCount.toLocaleString("pt-BR")} faixas</span> : null}
-            {home?.stats.packCount ? <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs font-semibold text-white/80"><Disc3 className="h-3.5 w-3.5 text-[#8ad4ff]" />{home.stats.packCount} packs</span> : null}
-            <span className={`rounded-xl border px-3 py-2 text-xs font-semibold ${hasVip ? "border-[#60cdff]/30 bg-[#60cdff]/10 text-[#86efac]" : "border-white/10 bg-white/[0.05] text-zinc-400"}`}>
-              {hasVip ? "Premium ativo" : authenticated ? "Só navegação" : "Visitante"}
+        <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-white/[0.08] pt-4 sm:mt-5 sm:gap-2 sm:pt-5">
+            {home?.stats.trackCount ? <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#111419] px-2.5 py-1.5 text-[11px] font-semibold tabular-nums text-white/80 sm:px-3 sm:py-2 sm:text-xs"><Music2 className="h-3.5 w-3.5 text-[#01ff95]" />{home.stats.trackCount.toLocaleString("pt-BR")} faixas</span> : null}
+            {home?.stats.packCount ? <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#111419] px-2.5 py-1.5 text-[11px] font-semibold tabular-nums text-white/80 sm:px-3 sm:py-2 sm:text-xs"><Disc3 className="h-3.5 w-3.5 text-[#38bdf8]" />{home.stats.packCount} packs</span> : null}
+            <span className={`rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold sm:px-3 sm:py-2 sm:text-xs ${hasVip ? "border-[#01ff95]/30 bg-[#01ff95]/10 text-[#01ff95]" : "border-white/[0.08] bg-[#111419] text-white/50"}`}>
+              {hasVip ? "VIP ativo" : authenticated ? "Só navegação" : "Visitante"}
             </span>
             {showDownloaderCard ? (
-              <span id="downloader-status" className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold ${downloaderOnlineCount > 0 ? "border-cyan-400/30 bg-cyan-400/10 text-cyan-200" : "border-white/10 bg-white/[0.05] text-zinc-400"}`}>
+              <span id="downloader-status" className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold sm:px-3 sm:py-2 sm:text-xs ${downloaderOnlineCount > 0 ? "border-cyan-400/30 bg-cyan-400/10 text-cyan-200" : "border-white/[0.08] bg-[#111419] text-white/50"}`}>
                 <MonitorDown className="h-3.5 w-3.5" />
                 {downloaderOnlineCount > 0 ? `Downloader online (${downloaderOnlineCount})` : "Downloader offline"}
                 {downloaderSync && downloaderSync.totalQueueCount > 0 ? ` · ${downloaderSync.totalQueueCount} na fila` : ""}
@@ -129,16 +128,16 @@ export function MusicasHubClient() {
 
       <section
         aria-labelledby="musicas-welcome-title"
-        className="overflow-hidden rounded-2xl border border-white/[0.09] bg-[linear-gradient(120deg,#121719,#0e1011_58%,#111411)] p-4 shadow-[0_20px_60px_-42px_rgba(96,205,255,0.35)] sm:p-6"
+        className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[linear-gradient(145deg,#13171f_0%,#0e1116_65%,#0c0f13_100%)] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] sm:p-6"
       >
         <div className="mb-4 flex items-start gap-3 sm:mb-5 sm:items-center sm:gap-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#60cdff]/20 bg-[#60cdff]/[0.08] text-[#8ad4ff]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#01ff95]/20 bg-[#01ff95]/[0.08] text-[#01ff95] sm:h-11 sm:w-11">
             <Sparkles className="h-5 w-5" aria-hidden />
           </span>
           <div>
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#8ad4ff]">Bem-vindo à BRS</p>
-            <h2 id="musicas-welcome-title" className="mt-1 text-xl font-extrabold tracking-tight text-white sm:text-2xl">Vamos começar?</h2>
-            <p className="mt-1 text-sm leading-relaxed text-white/55">Escolha por onde explorar: novidades, mês mais recente, artistas ou Downloader.</p>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#01ff95]">Bem-vindo à BRS</p>
+            <h2 id="musicas-welcome-title" className="mt-0.5 text-lg font-extrabold tracking-tight text-white sm:text-2xl">Vamos começar?</h2>
+            <p className="mt-1 text-xs leading-relaxed text-white/55 sm:text-sm">Escolha por onde explorar: novidades, mês mais recente, artistas ou Downloader.</p>
           </div>
         </div>
         <nav aria-label="Comece a explorar" className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -147,22 +146,20 @@ export function MusicasHubClient() {
               key={href}
               href={href}
               prefetch={false}
-              className="group flex min-h-[76px] min-w-0 items-center gap-3 rounded-xl border border-white/[0.08] bg-black/20 px-3 py-3 transition hover:border-[#60cdff]/25 hover:bg-[#60cdff]/[0.045] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60cdff]/60"
+              className="group flex min-h-[68px] min-w-0 items-center gap-3 rounded-xl border border-white/[0.07] bg-[#0a0c10]/70 px-3 py-3 transition hover:border-[#01ff95]/30 hover:bg-[#141820] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#01ff95]/60 sm:min-h-[76px]"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#60cdff]/15 bg-[#60cdff]/[0.07] text-[#8ad4ff] transition group-hover:bg-[#60cdff]/[0.13]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.04] text-[#01ff95] transition group-hover:bg-[#01ff95]/15">
                 <Icon className="h-4 w-4" aria-hidden />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-bold text-white">{title}</span>
-                <span className="mt-1 block text-[11px] leading-snug text-white/45">{description}</span>
+                <span className="mt-0.5 block text-[11px] leading-snug text-white/45">{description}</span>
               </span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-white/25 transition group-hover:translate-x-0.5 group-hover:text-[#8ad4ff]" aria-hidden />
+              <ArrowRight className="h-4 w-4 shrink-0 text-white/25 transition group-hover:translate-x-0.5 group-hover:text-[#01ff95]" aria-hidden />
             </Link>
           ))}
         </nav>
       </section>
-
-      <DecemberUpdatesPromo updatesHref="/musicas/atualizacoes/" />
 
       <MusicasProductionsSection />
 

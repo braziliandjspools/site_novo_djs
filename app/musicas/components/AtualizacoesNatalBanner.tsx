@@ -97,18 +97,18 @@ export function AtualizacoesNatalBanner({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5">
           <GoogleDriveFolderButton
             folderId={rootFolderId}
             canAccess={hasVip && Boolean(rootFolderId)}
             label="Abrir Drive completo"
             variant="primary"
             onBlocked={onDriveBlocked}
-            className="h-10 px-4 text-xs sm:text-[13px]"
+            className="h-11 w-full px-4 text-xs sm:h-10 sm:w-auto sm:text-[13px]"
           />
           <a
             href="#acervos"
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/15 bg-[#090b0e]/70 px-3.5 text-xs font-semibold text-white/85 backdrop-blur-md transition-colors duration-150 hover:border-white/30 hover:bg-white/10 hover:text-white"
+            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-[#090b0e]/70 px-3.5 text-xs font-semibold text-white/85 backdrop-blur-md transition-colors duration-150 hover:border-white/30 hover:bg-white/10 hover:text-white active:scale-[0.98] sm:h-10 sm:w-auto"
           >
             Ver acervos
             <ArrowDown className="h-3.5 w-3.5 opacity-75" aria-hidden />

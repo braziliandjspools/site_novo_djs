@@ -347,47 +347,49 @@ export function AtualizacoesRootClient() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             <GoogleDriveFolderButton
               folderId={rootFolderId}
               canAccess={hasVip && Boolean(rootFolderId)}
               label="Abrir pasta inteira no Google Drive"
               variant="primary"
               onBlocked={handleDriveBlocked}
-              className="h-10 px-4 text-xs sm:text-[13px]"
+              className="h-11 w-full px-4 text-xs sm:h-10 sm:w-auto sm:text-[13px]"
             />
-            <Link
-              href="/musicas/artistas"
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3.5 text-xs font-semibold text-white/80 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
-            >
-              <Headphones className="h-3.5 w-3.5 text-[#38bdf8]" /> Artistas
-            </Link>
-            <div
-              className="flex h-10 shrink-0 items-center gap-0.5 rounded-lg border border-white/10 bg-[#090b0e] p-1"
-              aria-label="Visualização do catálogo"
-            >
-              <button
-                type="button"
-                aria-label="Ver em grade"
-                aria-pressed={catalogView === "grid"}
-                onClick={() => setCatalogView("grid")}
-                className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
-                  catalogView === "grid" ? "bg-[#01ff95] text-[#05100a]" : "text-white/45 hover:text-white"
-                }`}
+            <div className="flex items-center gap-2">
+              <Link
+                href="/musicas/artistas"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3.5 text-xs font-semibold text-white/80 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.08] hover:text-white sm:flex-none"
               >
-                <Grid2X2 className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                aria-label="Ver em lista"
-                aria-pressed={catalogView === "list"}
-                onClick={() => setCatalogView("list")}
-                className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
-                  catalogView === "list" ? "bg-[#01ff95] text-[#05100a]" : "text-white/45 hover:text-white"
-                }`}
+                <Headphones className="h-3.5 w-3.5 text-[#38bdf8]" /> Artistas
+              </Link>
+              <div
+                className="flex h-10 shrink-0 items-center gap-0.5 rounded-lg border border-white/10 bg-[#090b0e] p-1"
+                aria-label="Visualização do catálogo"
               >
-                <List className="h-3.5 w-3.5" />
-              </button>
+                <button
+                  type="button"
+                  aria-label="Ver em grade"
+                  aria-pressed={catalogView === "grid"}
+                  onClick={() => setCatalogView("grid")}
+                  className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
+                    catalogView === "grid" ? "bg-[#01ff95] text-[#05100a]" : "text-white/45 hover:text-white"
+                  }`}
+                >
+                  <Grid2X2 className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Ver em lista"
+                  aria-pressed={catalogView === "list"}
+                  onClick={() => setCatalogView("list")}
+                  className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
+                    catalogView === "list" ? "bg-[#01ff95] text-[#05100a]" : "text-white/45 hover:text-white"
+                  }`}
+                >
+                  <List className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           </div>
         </div>

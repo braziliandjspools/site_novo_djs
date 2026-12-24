@@ -797,21 +797,21 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
           mode={heroMode}
           coverUrl={data.coverUrl}
           actions={
-            <>
+            <div className="flex w-full items-center gap-2 sm:w-auto">
               <GoogleDriveFolderButton
                 folderId={data.folderId}
                 canAccess={downloadEnabled}
                 label="Abrir pasta inteira no Google Drive"
                 variant="primary"
                 onBlocked={handleDriveBlocked}
-                className="h-10 px-4 text-xs sm:text-[13px]"
+                className="h-11 flex-1 px-4 text-xs sm:h-10 sm:flex-none sm:text-[13px]"
               />
               <CopyPackLinkButton
                 slugSegments={slugSegments}
                 label={`Copiar link de ${currentTitle}`}
-                className="!h-10 !w-10 !rounded-lg"
+                className="!h-11 !w-11 shrink-0 !rounded-lg sm:!h-10 sm:!w-10"
               />
-            </>
+            </div>
           }
         />
       ) : null}
@@ -1024,6 +1024,7 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
                   label="Abrir pasta no Google Drive"
                   variant="primary"
                   onBlocked={handleDriveBlocked}
+                  className="h-11 w-full sm:h-9 sm:w-auto"
                 />
                 {directTracks.length > 0 && downloadEnabled ? (
                   <>
@@ -1031,7 +1032,7 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
                       type="button"
                       onClick={() => void handlePackSendToDownloader()}
                       disabled={sendingPack}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-xs font-semibold text-white/80 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.08] hover:text-white disabled:cursor-wait disabled:opacity-50"
+                      className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-xs font-semibold text-white/80 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.08] hover:text-white active:scale-[0.98] disabled:cursor-wait disabled:opacity-50 sm:h-9 sm:flex-none"
                     >
                       {sendingPack ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MonitorDown className="h-3.5 w-3.5 text-[#38bdf8]" />}
                       Downloader
@@ -1041,7 +1042,7 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
                       onClick={() => void handlePackDownload()}
                       disabled={directTracks.length > 50 || tracksHasMore || downloadingPack}
                       title={directTracks.length > 50 || tracksHasMore ? "Pastas com mais de 50 faixas: abra no Google Drive ou use o Downloader" : "Baixar faixas pelo navegador"}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-xs font-semibold text-white/75 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.08] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-xs font-semibold text-white/75 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.08] hover:text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:flex-none"
                     >
                       {downloadingPack ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
                       Baixar
@@ -1051,7 +1052,7 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
                 <AtualizacoesDriveSyncButton
                   compact
                   label="Sincronizar"
-                  className="!h-9 !min-h-9 !rounded-lg !border !border-white/10 !bg-white/[0.04] !px-3 !text-xs !font-semibold !text-white/75 hover:!border-[#01ff95]/40 hover:!text-[#01ff95]"
+                  className="!h-10 !min-h-10 !rounded-lg !border !border-white/10 !bg-white/[0.04] !px-3 !text-xs !font-semibold !text-white/75 hover:!border-[#01ff95]/40 hover:!text-[#01ff95] sm:!h-9 sm:!min-h-9"
                   onSynced={async () => {
                     setRefreshPending(true);
                     await loadBrowse({ forceRefresh: true });
@@ -1061,7 +1062,7 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
                   slugSegments={slugSegments}
                   filters={{ dia: dayFilter, pool: poolFilter, estilo: styleFilter }}
                   label="Copiar link para o BRS Downloader"
-                  className="!h-9 !w-9 !rounded-lg"
+                  className="!h-10 !w-10 !rounded-lg sm:!h-9 sm:!w-9"
                 />
               </div>
             </section>
