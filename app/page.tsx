@@ -42,6 +42,7 @@ import { buildPageMetadata, faqJsonLd } from "./lib/seo";
 import { PLACEHOLDER } from "./lib/theme";
 import { SITE_DRIVE_PLANS } from "./lib/plans";
 import { JsonLd } from "./components/JsonLd";
+import { Reveal } from "./components/Reveal";
 
 const AllavsoftPlatformsMarquee = dynamic(
   () =>
@@ -255,7 +256,7 @@ export default async function Home() {
           <p className="mb-4 text-center text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-500 lg:text-left">
             Comece pela BRS
           </p>
-          <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+          <Reveal><div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
             {[
               { href: "/musicas/atualizacoes", icon: RefreshCw, eyebrow: "Sempre em movimento", title: "Últimas atualizações", description: "Novos packs e faixas organizados para sua próxima apresentação." },
               { href: "/musicas/artistas", icon: Headphones, eyebrow: "Descubra seu som", title: "Explore artistas", description: "Encontre artistas, versões e remixes no acervo BRS." },
@@ -277,7 +278,7 @@ export default async function Home() {
                 <ArrowRight className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#1ed760] transition group-hover:translate-x-1 sm:right-5 sm:top-6 sm:translate-y-0" />
               </Link>
             ))}
-          </div>
+          </div></Reveal>
         </div>
       </section>
 
@@ -297,7 +298,7 @@ export default async function Home() {
             </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Reveal><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {homeWorkflow.map(({ icon: Icon, ...step }) => (
               <Link
                 key={step.step}
@@ -318,7 +319,7 @@ export default async function Home() {
                 </span>
               </Link>
             ))}
-          </div>
+          </div></Reveal>
         </div>
       </section>
 
@@ -331,41 +332,41 @@ export default async function Home() {
             title="Veja pastas e faixas do acervo"
             subtitle="As mais baixadas em tempo real — toque na capa para ouvir sem login e conhecer o acervo."
           />
-          <div className="mt-10 md:mt-12">
+          <Reveal className="mt-10 md:mt-12">
             <TopDownloadsTable tracks={topDownloads} />
-          </div>
+          </Reveal>
         </div>
       </section>
 
-      <section id="pools" className="px-4 py-12 br-pattern sm:px-6 md:py-20">
+      <section id="pools" className="px-4 py-12 br-pattern sm:px-6 md:py-24">
         <div className="mx-auto max-w-6xl">
           <SectionHeading
             badge="Acervo VIP"
             title="Tudo que entra na preparação do set"
             subtitle="Volume, pastas e versões prontas para a rotina do DJ — o mesmo acervo da plataforma."
           />
-          <div className="mx-auto mt-10 grid max-w-md gap-4 sm:max-w-none sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 md:mt-12">
+          <Reveal><div className="mx-auto mt-10 grid max-w-md gap-4 sm:max-w-none sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 md:mt-12">
             {poolHighlights.map((item) => (
               <IconBox key={item.title} icon={item.icon} title={item.title} description={item.description} color={item.color} />
             ))}
-          </div>
+          </div></Reveal>
         </div>
       </section>
 
-      <section id="planos-vip" className="border-y border-white/5 bg-[#0b0b0d] px-4 py-12 sm:px-6 md:py-20">
+      <section id="planos-vip" className="border-y border-white/5 bg-[#0b0b0d] px-4 py-12 sm:px-6 md:py-24">
         <div className="mx-auto max-w-6xl">
           <SectionHeading
             badge="Planos VIP"
             title="Escolha o tempo de acesso"
             subtitle="Pagamento único por período, com renovação manual no portal. Os valores são os mesmos publicados na página de planos."
           />
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4 md:mt-12">
+          <Reveal><div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4 md:mt-12">
             {SITE_DRIVE_PLANS.map((plan) => (
               <article
                 key={plan.id ?? plan.name}
                 className={`flex flex-col rounded-2xl border p-5 transition duration-300 hover:-translate-y-1 ${
                   plan.highlight
-                    ? "border-[#1ed760]/50 bg-gradient-to-b from-[#1db954]/16 to-[#121212] shadow-[0_24px_50px_-32px_rgba(29,185,84,0.9)]"
+                    ? "card-glow border-[#1ed760]/50 bg-gradient-to-b from-[#1db954]/16 to-[#121212] shadow-[0_24px_50px_-32px_rgba(29,185,84,0.9)] xl:scale-[1.02]"
                     : "border-white/10 bg-[#141414] hover:border-white/20"
                 }`}
               >
@@ -396,7 +397,7 @@ export default async function Home() {
                 </Link>
               </article>
             ))}
-          </div>
+          </div></Reveal>
         </div>
       </section>
 
@@ -430,7 +431,7 @@ export default async function Home() {
           {/* Imagem alinha só com o texto — título fica fora */}
           <div className="mt-6 grid items-stretch gap-6 lg:mt-8 lg:grid-cols-2 lg:gap-8 xl:gap-10">
             <div className="space-y-4 text-left text-[15px] leading-relaxed text-gray-400 sm:text-base sm:leading-7 lg:leading-8">
-              <p>
+              <p className="text-base leading-relaxed text-zinc-200 sm:text-lg sm:leading-8">
                 Um repertório criado para DJs que precisam estar preparados para diferentes públicos, estilos e
                 momentos da pista. Nossa seleção reúne músicas, remixes, edits, versões extended, intros e faixas
                 escolhidas com foco no que realmente funciona em eventos no Brasil.
@@ -798,7 +799,7 @@ export default async function Home() {
       />
 
       <section className="border-y border-white/5 bg-[radial-gradient(ellipse_at_top,rgba(29,185,84,0.16),transparent_55%)] px-4 py-14 sm:px-6 md:py-20">
-        <div className="mx-auto max-w-3xl text-center">
+        <Reveal className="mx-auto max-w-3xl text-center">
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#86efac]">Próximo set</p>
           <h2 className="font-display mt-3 text-3xl font-semibold text-white sm:text-4xl">
             Menos tempo procurando. Mais tempo na pista.
@@ -815,20 +816,20 @@ export default async function Home() {
               Abrir plataforma
             </Link>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* Depoimentos */}
-      <section id="depoimentos" className="px-4 py-12 sm:px-6 md:py-20">
+      <section id="depoimentos" className="px-4 py-12 sm:px-6 md:py-24">
         <div className="mx-auto max-w-5xl">
           <SectionHeading
             badge="Depoimentos"
             title="O que dizem os DJs assinantes"
             subtitle="Veja a experiência de quem já usa o Brazilian Remix Service no dia a dia. Relatos de DJs que economizam tempo na pesquisa, encontram versões certas com mais facilidade e mantêm o repertório sempre pronto para a pista."
           />
-          <div className="mt-12">
+          <Reveal className="mt-12">
             <TestimonialsCarousel testimonials={testimonials} />
-          </div>
+          </Reveal>
         </div>
       </section>
 
@@ -840,7 +841,7 @@ export default async function Home() {
             title="Perguntas frequentes"
             subtitle="Tire suas dúvidas sobre o acervo, formas de acesso, atualizações, Allavsoft e como começar no Brazilian Remix Service."
           />
-          <div className="mt-12 space-y-3">
+          <Reveal className="mt-12 space-y-3">
             {SITE_FAQS.map((faq) => (
               <details key={faq.q} className="group rounded-2xl border border-white/10 bg-[#161616] px-4 py-2 transition hover:border-white/20 open:border-[#1db954]/45 open:bg-[#141414]">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-2 text-[15px] font-semibold leading-snug text-white">
@@ -850,7 +851,7 @@ export default async function Home() {
                 <p className="mt-3 text-sm leading-relaxed text-gray-400">{faq.a}</p>
               </details>
             ))}
-          </div>
+          </Reveal>
         </div>
       </section>
     </div>

@@ -1729,3 +1729,107 @@ button {
   }
 }
 
+
+/* ============================================================
+   HOME UPGRADE — camada premium (reveal, brilhos, mobile)
+   Adicionada na reformulação da página principal: classes
+   novas, sem alterar as existentes.
+   ============================================================ */
+
+/* Revelação suave ao rolar (o estado escondido só entra via JS) */
+.reveal-armed {
+  opacity: 0;
+  transform: translateY(22px);
+  will-change: opacity, transform;
+}
+.reveal-armed.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal-armed {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Grade fina de fundo do hero, some nas bordas */
+.hero-grid-bg {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 30%, transparent 75%);
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 30%, transparent 75%);
+}
+
+/* Flutuação lenta dos selos sobre a imagem do hero */
+@keyframes brs-float-slow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+.animate-float-slow {
+  animation: brs-float-slow 5s ease-in-out infinite;
+}
+.animate-float-slow-delayed {
+  animation: brs-float-slow 6s ease-in-out 1.2s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-slow-delayed {
+    animation: none;
+  }
+}
+
+/* Brilho premium para cartões de destaque (planos, CTA final) */
+.card-glow {
+  position: relative;
+}
+.card-glow::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(140deg, rgba(30, 215, 96, 0.55), rgba(255, 223, 0, 0.25) 45%, rgba(255, 255, 255, 0.06) 75%);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Toque e foco mais limpos no celular */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible {
+  outline: 2px solid rgba(30, 215, 96, 0.75);
+  outline-offset: 2px;
+}
+
+/* Barra de rolagem discreta, combinando com o tema */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #0b0b0d;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a2f33;
+  border-radius: 8px;
+  border: 2px solid #0b0b0d;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #1db954;
+}

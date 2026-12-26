@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check, ListMusic, RefreshCw } from "lucide-react";
 import { SiteImage } from "./SiteImage";
 import { PLACEHOLDER } from "../lib/theme";
 
@@ -291,6 +291,7 @@ export function Hero() {
 
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(29,185,84,0.18),transparent_46%),radial-gradient(ellipse_at_80%_20%,rgba(255,223,0,0.08),transparent_32%),linear-gradient(180deg,#10141a_0%,#0b0b0d_72%)]" />
       <div className="br-pattern pointer-events-none absolute inset-0 opacity-60" />
+      <div className="hero-grid-bg pointer-events-none absolute inset-0" aria-hidden />
 
       <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-8 px-4 pb-6 pt-10 sm:gap-10 sm:px-6 sm:pb-8 sm:pt-14 md:pt-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-12 lg:pb-10 lg:pt-24">
         <div ref={contentRef} className="animate-fade-in-up text-center lg:text-left">
@@ -336,10 +337,18 @@ export function Hero() {
             Ver planos VIP
             <ArrowRight className="h-4 w-4" />
           </Link>
+          <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-semibold text-zinc-400 sm:mt-7 lg:justify-start">
+            {["Pagamento único por período", "Suporte humano no WhatsApp", "Ouça antes de baixar"].map((item) => (
+              <li key={item} className="inline-flex items-center gap-1.5">
+                <Check className="h-3.5 w-3.5 text-[#1ed760]" />
+                {item}
+              </li>
+            ))}
+          </ul>
         </div>
 
         <div className="relative mx-auto w-full max-w-md lg:max-w-none">
-          <div className="relative aspect-[16/10] overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#111] shadow-[0_30px_80px_-36px_rgba(0,0,0,0.85)]">
+          <div className="card-glow relative aspect-[16/10] overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#111] shadow-[0_30px_80px_-36px_rgba(0,0,0,0.85)]">
             <SiteImage
               src={PLACEHOLDER.musicasPortal}
               alt="Portal de atualizações Brazilian Remix Service"
@@ -350,6 +359,14 @@ export function Hero() {
               className="object-cover object-[left_center]"
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/25 to-black/10" />
+            <div className="animate-float-slow absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white backdrop-blur-md sm:right-4 sm:top-4">
+              <RefreshCw className="h-3 w-3 text-[#1ed760]" />
+              Acervo atualizado
+            </div>
+            <div className="animate-float-slow-delayed absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white backdrop-blur-md sm:left-4 sm:top-4">
+              <ListMusic className="h-3 w-3 text-[#FFDF00]" />
+              +40.012 músicas
+            </div>
             <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
               <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#1ed760] sm:tracking-[0.2em]">Plataforma VIP</p>
               <p className="mt-1 font-display text-lg font-semibold text-white sm:text-xl">
@@ -361,7 +378,7 @@ export function Hero() {
       </div>
 
       <div ref={statsRef} className="relative z-10 mx-auto max-w-6xl px-4 pb-8 sm:px-6 md:pb-10">
-        <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-white/10 bg-black/40 px-2 py-4 backdrop-blur-md min-[400px]:gap-2 min-[400px]:px-3 sm:gap-4 sm:px-6 sm:py-5">
+        <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-white/10 bg-black/40 px-2 py-4 shadow-[0_24px_60px_-30px_rgba(29,185,84,0.35)] backdrop-blur-md min-[400px]:gap-2 min-[400px]:px-3 sm:gap-4 sm:px-6 sm:py-5">
           {HERO_STATS.map((stat, index) => (
             <StatCounter key={stat.label} {...stat} active={statsActive} delayMs={index * 140} />
           ))}
