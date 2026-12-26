@@ -48,7 +48,7 @@ export function PortalSectionCard({
   const theme = THEMES[color];
 
   return (
-    <section className={`rounded-2xl border ${theme.border} ${theme.bg} p-6 md:p-8 ${className}`}>
+    <section className={`rounded-2xl border shadow-[0_16px_40px_-20px_rgba(0,0,0,0.6)] ${theme.border} ${theme.bg} p-6 md:p-8 ${className}`}>
       <div className="flex items-center gap-2">
         {icon}
         <h3 className={`font-display text-xl ${accentTitle ? theme.title : "text-white"}`}>{title}</h3>

@@ -27,13 +27,25 @@ export function DashboardView({ data, now, onNavigate }: DashboardViewProps) {
   const hasRecurringBilling = Boolean(user.services.poolsVip || user.services.deemix);
 
   return (
-    <div className="w-full min-w-0 max-w-full space-y-6">
-      <div>
-        <h1 className="break-words font-display text-3xl tracking-wide text-white">
-          {greeting}, <span className="text-[#00ff9d]">{user.name.split(" ")[0]}</span>
-        </h1>
-        <p className="mt-1 text-sm capitalize text-zinc-500">{formatDateTimeBr(now)}</p>
-        <div className="mt-3 h-0.5 w-20 rounded-full bg-gradient-to-r from-[#009739] to-[#FFDF00]" />
+    <div className="mx-auto w-full min-w-0 max-w-6xl space-y-6">
+      <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-gradient-to-br from-[#009739]/[0.16] via-[#151515] to-[#101010] p-5 shadow-[0_24px_50px_-24px_rgba(0,0,0,0.7)] sm:p-7">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#1db954]/15 blur-3xl" aria-hidden />
+        <div className="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-[#FFDF00]/[0.07] blur-3xl" aria-hidden />
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="break-words font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              {greeting}, <span className="bg-gradient-to-r from-[#00ff9d] to-[#7dffcb] bg-clip-text text-transparent">{user.name.split(" ")[0]}</span>
+            </h1>
+            <p className="mt-1.5 text-sm capitalize text-zinc-400">{formatDateTimeBr(now)}</p>
+            <div className="mt-4 h-0.5 w-20 rounded-full bg-gradient-to-r from-[#009739] via-[#FFDF00] to-[#1db954]" />
+          </div>
+          <div className="flex flex-col items-start gap-2 sm:items-end">
+            {user.active ? <PortalBadge>Conta ativa</PortalBadge> : <PortalBadge variant="red">Conta inativa</PortalBadge>}
+            {data.hasSubscriptionPlan && (
+              <span className="text-xs font-semibold text-[#FFDF00]">{user.servicesLabel}</span>
+            )}
+          </div>
+        </div>
       </div>
 
       {renewables.length > 0 && <PortalRenewalPay renewables={renewables} />}
@@ -67,7 +79,7 @@ export function DashboardView({ data, now, onNavigate }: DashboardViewProps) {
       </div>
 
       {!data.hasSubscriptionPlan && (
-        <PortalCard>
+        <PortalCard className="card-glow">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="font-display text-xl tracking-wide text-white">Você ainda não tem um plano ativo</h2>
@@ -79,14 +91,14 @@ export function DashboardView({ data, now, onNavigate }: DashboardViewProps) {
             <div className="flex flex-wrap gap-2">
               <Link
                 href="/plans"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#00ff9d] px-4 py-2.5 text-[10px] font-black uppercase tracking-wider text-black hover:bg-[#00e68a]"
+                className="inline-flex items-center gap-2 rounded-full bg-[#00ff9d] px-5 py-2.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[0_10px_26px_-10px_rgba(0,255,157,0.55)] transition-all hover:bg-[#00e68a] active:scale-[0.98]"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 Ver planos
               </Link>
               <Link
                 href="/musicproducer#conte-sua-ideia"
-                className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-zinc-300 hover:border-[#1db954]/40 hover:text-white"
+                className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-5 py-2.5 text-[10px] font-bold uppercase tracking-wider text-zinc-300 transition-all hover:border-[#1db954]/40 hover:text-white active:scale-[0.98]"
               >
                 <Music2 className="h-3.5 w-3.5" />
                 Pedir produção
@@ -139,7 +151,7 @@ export function DashboardView({ data, now, onNavigate }: DashboardViewProps) {
                 payKey: "poolsVip" | null;
               };
               return (
-                <div key={item.name} className="rounded-xl border border-zinc-800 bg-[#0a0a0a] p-4">
+                <div key={item.name} className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 transition-colors hover:border-[#009739]/35">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-medium text-white">{item.name}</p>
@@ -176,14 +188,14 @@ export function DashboardView({ data, now, onNavigate }: DashboardViewProps) {
             </thead>
             <tbody className="divide-y divide-zinc-800">
               {data.pools && (
-                <tr className="hover:bg-zinc-800/30">
-                  <td className="py-3 pr-4 font-medium text-white">Pools VIP</td>
-                  <td className="py-3 pr-4"><PortalBadge>Ativo</PortalBadge></td>
-                  <td className="py-3 pr-4 text-zinc-400">
+                <tr className="transition-colors hover:bg-white/[0.03]">
+                  <td className="py-4 pr-4 font-medium text-white">Pools VIP</td>
+                  <td className="py-4 pr-4"><PortalBadge>Ativo</PortalBadge></td>
+                  <td className="py-4 pr-4 text-zinc-400">
                     {user.serviceBilling.poolsVip.valueLabel} ·{" "}
                     {formatDateBr(user.serviceBilling.poolsVip.dueAt ?? user.nextDueAt)}
                   </td>
-                  <td className="py-3">
+                  <td className="py-4">
                     <div className="flex flex-wrap items-center gap-3">
                       <PortalRenewPayButton service="poolsVip" renewables={renewables} />
                       <button type="button" onClick={() => onNavigate("service-pools")} className="text-xs font-bold uppercase tracking-wider text-[#00ff9d] hover:underline">
@@ -194,30 +206,30 @@ export function DashboardView({ data, now, onNavigate }: DashboardViewProps) {
                 </tr>
               )}
               {data.allavsoft && (
-                <tr className="hover:bg-zinc-800/30">
-                  <td className="py-3 pr-4 font-medium text-white">Allavsoft</td>
-                  <td className="py-3 pr-4"><PortalBadge>Vitalícia</PortalBadge></td>
-                  <td className="py-3 pr-4 text-zinc-400">
+                <tr className="transition-colors hover:bg-white/[0.03]">
+                  <td className="py-4 pr-4 font-medium text-white">Allavsoft</td>
+                  <td className="py-4 pr-4"><PortalBadge>Vitalícia</PortalBadge></td>
+                  <td className="py-4 pr-4 text-zinc-400">
                     {user.serviceBilling.allavsoft.valueLabel} · Sem vencimento
                   </td>
-                  <td className="py-3">
+                  <td className="py-4">
                     <button type="button" onClick={() => onNavigate("service-allavsoft")} className="text-xs font-bold uppercase tracking-wider text-[#00ff9d] hover:underline">
                       Gerenciar
                     </button>
                   </td>
                 </tr>
               )}
-              <tr className="hover:bg-zinc-800/30">
-                <td className="py-3 pr-4 font-medium text-white">Produção Musical</td>
-                <td className="py-3 pr-4">
+              <tr className="transition-colors hover:bg-white/[0.03]">
+                <td className="py-4 pr-4 font-medium text-white">Produção Musical</td>
+                <td className="py-4 pr-4">
                   {data.musicProducerDeliveries.enabled ? (
                     <PortalBadge>Ativo</PortalBadge>
                   ) : (
                     <PortalBadge variant="amber">Sem faixas</PortalBadge>
                   )}
                 </td>
-                <td className="py-3 pr-4 text-zinc-400">Minhas produções</td>
-                <td className="py-3">
+                <td className="py-4 pr-4 text-zinc-400">Minhas produções</td>
+                <td className="py-4">
                   <button
                     type="button"
                     onClick={() => onNavigate("service-music-producer")}
@@ -238,7 +250,7 @@ export function DashboardView({ data, now, onNavigate }: DashboardViewProps) {
             <button
               type="button"
               onClick={() => onNavigate("services")}
-              className="flex w-full items-center justify-between rounded-lg border border-zinc-800 bg-[#0a0a0a] px-4 py-3 text-xs font-bold uppercase tracking-wider text-zinc-300 transition-colors hover:border-[#009739]/40 hover:text-white"
+              className="flex w-full items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-zinc-300 transition-all hover:border-[#009739]/40 hover:text-white active:scale-[0.99]"
             >
               Ver todos os serviços
               <ArrowRight className="h-4 w-4 text-[#00ff9d]" />
@@ -247,7 +259,7 @@ export function DashboardView({ data, now, onNavigate }: DashboardViewProps) {
               href={whatsappUrl("Olá! Preciso de suporte na área do cliente.")}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex w-full items-center justify-between rounded-lg border border-zinc-800 bg-[#0a0a0a] px-4 py-3 text-xs font-bold uppercase tracking-wider text-zinc-300 transition-colors hover:border-[#009739]/40 hover:text-white"
+              className="flex w-full items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-zinc-300 transition-all hover:border-[#009739]/40 hover:text-white active:scale-[0.99]"
             >
               Falar com suporte
               <MessageCircle className="h-4 w-4 text-[#00ff9d]" />

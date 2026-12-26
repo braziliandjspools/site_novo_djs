@@ -65,11 +65,11 @@ function NavLink({
     <Link
       href={href}
       onClick={onClick}
-      className={`relative flex w-full items-center gap-3 rounded-lg text-sm font-semibold uppercase tracking-wide transition-all ${
+      className={`relative flex w-full items-center gap-3 rounded-xl text-sm font-semibold uppercase tracking-wide transition-all duration-200 ${
         sub ? "px-3 py-2 text-[11px]" : "px-3 py-2.5 text-xs"
       } ${
         active
-          ? "bg-[#009739]/20 text-[#00ff9d] shadow-[inset_3px_0_0_0_#00ff9d]"
+          ? "bg-gradient-to-r from-[#009739]/25 via-[#009739]/10 to-transparent text-[#00ff9d] shadow-[inset_3px_0_0_0_#00ff9d]"
           : "text-zinc-400 hover:bg-white/5 hover:text-white"
       }`}
     >
@@ -108,7 +108,7 @@ export function PortalShell({
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="border-b border-white/10 px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top,0px),env(titlebar-area-height,0px))]">
+        <div className="border-b border-white/10 bg-gradient-to-b from-white/[0.04] to-transparent px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top,0px),env(titlebar-area-height,0px))]">
           <BrsLogo href="/" className="h-10 w-auto max-w-[220px] object-contain object-left" />
           <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-600">Client Area</p>
         </div>
@@ -160,10 +160,24 @@ export function PortalShell({
         </nav>
 
         <div className="border-t border-white/10 p-3">
+          <div className="mb-2 flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
+            {profileImageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={profileImageUrl} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-white/15" />
+            ) : (
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#009739] to-[#1db954] text-sm font-black text-white ring-1 ring-white/15">
+                {(firstName ?? "?").charAt(0).toUpperCase()}
+              </span>
+            )}
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold leading-tight text-white">{userName}</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">{vipActive ? "Cliente VIP" : "Área do cliente"}</p>
+            </div>
+          </div>
           <button
             type="button"
             onClick={() => void onLogout()}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-zinc-500 hover:bg-red-500/10 hover:text-red-400"
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-zinc-500 transition-colors hover:bg-red-500/10 hover:text-red-400"
           >
             <LogOut className="h-4 w-4" />
             Sair
@@ -208,7 +222,7 @@ export function PortalShell({
           </div>
         </header>
 
-        <main className="min-w-0 flex-1 overflow-x-clip bg-[#121212] p-3 sm:p-6 lg:p-8">{children}</main>
+        <main className="min-w-0 flex-1 overflow-x-clip bg-[#121212] bg-[radial-gradient(ellipse_65%_42%_at_50%_0%,rgba(29,185,84,0.07),transparent)] p-3 sm:p-6 lg:p-8">{children}</main>
 
         <footer className="border-t border-white/10 bg-[#0a0a0a] px-6 py-3 text-center text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-600">
           Brazilian Remix Service · Client Area
@@ -231,10 +245,10 @@ export function PortalCard({
 }) {
   return (
     <div
-      className={`overflow-hidden rounded-2xl border border-zinc-800 bg-[#1a1a1a] shadow-[0_8px_32px_rgba(0,0,0,0.4)] ${className}`}
+      className={`overflow-hidden rounded-2xl border border-white/[0.08] bg-[#17181a] shadow-[0_18px_44px_-18px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.02] ${className}`}
     >
       {title && (
-        <div className="flex items-center justify-between gap-3 border-b border-zinc-800 bg-[#222] px-5 py-3.5 lg:px-7 lg:py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] bg-white/[0.03] px-5 py-3.5 lg:px-7 lg:py-4">
           <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-zinc-300 lg:text-sm">{title}</h2>
           {action}
         </div>
@@ -247,9 +261,9 @@ export function PortalCard({
 export function PortalPageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <div className="mb-6">
-      <h1 className="font-display text-3xl tracking-wide text-white">{title}</h1>
+      <h1 className="font-display text-3xl font-bold tracking-tight text-white">{title}</h1>
       {subtitle && <p className="mt-1 text-sm text-zinc-500">{subtitle}</p>}
-      <div className="mt-3 h-0.5 w-16 rounded-full bg-gradient-to-r from-[#009739] to-[#FFDF00]" />
+      <div className="mt-3 h-0.5 w-20 rounded-full bg-gradient-to-r from-[#009739] via-[#FFDF00] to-[#1db954]" />
     </div>
   );
 }
@@ -268,8 +282,9 @@ export function PortalBadge({
   };
   return (
     <span
-      className={`inline-flex rounded border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${styles[variant]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${styles[variant]}`}
     >
+      <span className="h-1 w-1 shrink-0 rounded-full bg-current" />
       {children}
     </span>
   );
@@ -287,18 +302,18 @@ export function StatCard({
   hint?: string;
 }) {
   return (
-    <div className="group min-w-0 w-full rounded-2xl border border-zinc-800 bg-[#1a1a1a] p-4 transition-colors hover:border-[#009739]/40 hover:bg-[#222] sm:p-5 lg:min-h-[148px] lg:p-7">
+    <div className="group min-w-0 w-full rounded-2xl border border-white/[0.08] bg-[#17181a] bg-gradient-to-b from-white/[0.04] to-transparent p-4 shadow-[0_14px_36px_-18px_rgba(0,0,0,0.6)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#009739]/40 sm:p-5 lg:min-h-[148px] lg:p-7">
       <div className="flex h-full items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-500 lg:text-xs lg:tracking-[0.12em]">
             {label}
           </p>
-          <p className="mt-2 truncate text-2xl font-black leading-tight text-white lg:mt-3 lg:text-[1.75rem]">
+          <p className="font-display mt-2 truncate text-2xl font-extrabold leading-tight tracking-tight text-white lg:mt-3 lg:text-[1.75rem]">
             {value}
           </p>
           {hint && <p className="mt-1.5 text-xs leading-snug text-zinc-500 lg:mt-2 lg:text-sm">{hint}</p>}
         </div>
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#009739]/15 ring-1 ring-[#009739]/30 transition-all group-hover:bg-[#009739]/25 lg:h-14 lg:w-14">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#009739]/30 to-[#1db954]/10 ring-1 ring-[#009739]/30 transition-all duration-300 group-hover:from-[#009739]/40 lg:h-14 lg:w-14">
           <Icon className="h-6 w-6 text-[#00ff9d] lg:h-7 lg:w-7" strokeWidth={2} />
         </div>
       </div>
@@ -319,11 +334,11 @@ export function PortalButton({
 }) {
   const className = {
     primary:
-      "inline-flex items-center gap-2 rounded-lg bg-[#00ff9d] px-4 py-2.5 text-xs font-black uppercase tracking-wider text-black hover:bg-[#00e68a]",
+      "inline-flex items-center gap-2 rounded-full bg-[#00ff9d] px-5 py-2.5 text-xs font-black uppercase tracking-wider text-black shadow-[0_10px_26px_-10px_rgba(0,255,157,0.55)] transition-all hover:bg-[#00e68a] active:scale-[0.98]",
     accent:
-      "inline-flex items-center gap-2 rounded-lg bg-[#009739] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#00B347]",
+      "inline-flex items-center gap-2 rounded-full bg-[#009739] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition-all hover:bg-[#00B347] active:scale-[0.98]",
     ghost:
-      "inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-800/50 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-zinc-300 hover:border-zinc-600 hover:text-white",
+      "inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-zinc-300 transition-all hover:border-white/25 hover:text-white active:scale-[0.98]",
   }[variant];
 
   if (href) {
