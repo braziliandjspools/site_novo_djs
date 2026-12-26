@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -34,7 +34,7 @@ import { useNewFolderHighlights } from "../lib/use-new-folder-highlights";
 import { autoSyncDriveOnEnter, readLastAutoSync } from "../lib/auto-drive-sync";
 import { AtualizacoesNatalBanner } from "./AtualizacoesNatalBanner";
 import { GoogleDriveFolderButton } from "./GoogleDriveFolderButton";
-import { MusicasCenterLoading } from "./MusicasSkeletons";
+import { MusicasAtualizacoesSkeleton } from "./MusicasSkeletons";
 import { VipUpgradeBanner } from "../VipUpgradeGate";
 import { useMusicasSession } from "./MusicasSessionContext";
 import { useMusicasToast } from "./MusicasToast";
@@ -61,16 +61,18 @@ function formatRelativeUpdate(iso: string): string | null {
   return `em ${date.toLocaleDateString("pt-BR")}`;
 }
 
-function AcervoCard({
+const AcervoCard = memo(function AcervoCard({
   folder,
   isNew,
   view,
+  index,
   canOpenDrive,
   onPrefetchRoute,
 }: {
   folder: VipMusicFolder | VipMusicCatalogItem;
   isNew: boolean;
   view: "grid" | "list";
+  index: number;
   canOpenDrive: boolean;
   onPrefetchRoute: (href: string, slug: string) => void;
 }) {
@@ -90,7 +92,9 @@ function AcervoCard({
 
   return (
     <div
-      className={`group/acervo relative min-w-0 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111419] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-[#161a21] ${
+      data-view={view}
+      style={{ animationDelay: `${Math.min(index, 14) * 45}ms` }}
+      className={`acervo-card-cv acervo-enter group/acervo relative min-w-0 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111419] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-[#161a21] ${
         view === "list" ? "flex items-center gap-2 pr-2.5" : "flex flex-col"
       }`}
     >
@@ -120,6 +124,7 @@ function AcervoCard({
               sizes={view === "list" ? "72px" : "(max-width:480px) 50vw, (max-width:1024px) 33vw, 260px"}
               className="object-cover transition-transform duration-300 ease-out group-hover/acervo:scale-[1.04]"
               unoptimized={cover.startsWith("/api/")}
+              priority={view === "grid" && index < 5}
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(145deg,rgba(1,255,149,0.09),rgba(17,20,25,0.9)_55%,rgba(56,189,248,0.07))]">
@@ -192,7 +197,7 @@ function AcervoCard({
       ) : null}
     </div>
   );
-}
+});
 
 export function AtualizacoesRootClient() {
   const router = useRouter();
@@ -275,7 +280,7 @@ export function AtualizacoesRootClient() {
     };
   }, [loadHome, loadTree]);
 
-  const folderIds = folders.map((folder) => folder.id);
+  const folderIds = useMemo(() => folders.map((folder) => folder.id), [folders]);
   const seenNewFolderIds = useNewFolderHighlights(monthsReadKey(), folderIds);
   const newFolderIds = useMemo(
     () => new Set([...seenNewFolderIds, ...folders.filter((folder) => folder.isNew).map((folder) => folder.id)]),
@@ -307,28 +312,37 @@ export function AtualizacoesRootClient() {
       />
 
       {/* Cabeçalho estúdio moderno — acesso direto à pasta inteira no Google Drive */}
-      <header className="mb-5 overflow-hidden rounded-2xl border border-white/[0.07] bg-[linear-gradient(145deg,#13171f_0%,#0e1116_65%,#0c0f13_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
-        <div className="flex flex-col gap-4 px-4 py-5 sm:px-6 sm:py-6 lg:flex-row lg:items-end lg:justify-between">
+      <header className="card-glow relative mb-5 overflow-hidden rounded-2xl border border-white/[0.07] bg-[linear-gradient(145deg,#13171f_0%,#0e1116_65%,#0c0f13_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+        <div className="pointer-events-none absolute inset-0" aria-hidden>
+          <div className="hero-grid-bg absolute inset-0 opacity-70" />
+          <div className="absolute -left-24 -top-32 h-64 w-64 rounded-full bg-[#01ff95]/[0.13] blur-3xl" />
+          <div className="absolute -right-20 -top-24 h-56 w-56 rounded-full bg-[#38bdf8]/[0.10] blur-3xl" />
+        </div>
+        <div className="relative flex flex-col gap-4 px-4 py-5 sm:px-6 sm:py-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/45">
               <span className="text-[#01ff95]">BRS Pool · Google Drive</span>
               {updatedLabel ? (
-                <span className="inline-flex items-center gap-1 normal-case tracking-normal text-white/45">
-                  <RefreshCw className="h-3 w-3" /> Atualizado {updatedLabel}
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 normal-case tracking-normal text-white/55">
+                  <span className="relative flex h-1.5 w-1.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#01ff95] opacity-60" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#01ff95]" />
+                  </span>
+                  Atualizado {updatedLabel}
                 </span>
               ) : null}
             </div>
             <h1 className="mt-1.5 font-display text-2xl font-extrabold tracking-[-0.03em] text-white sm:text-3xl">
-              Atualizações &amp; Acervos
+              Atualizações &amp; <span className="updates-title-gradient">Acervos</span>
             </h1>
-            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-white/55">
-              <span className="inline-flex items-center gap-1.5 tabular-nums">
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-white/55">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-1 tabular-nums">
                 <FolderOpen className="h-3.5 w-3.5 text-white/40" />
                 <strong className="font-semibold text-white/90">{folders.length}</strong>{" "}
                 {folders.length === 1 ? "acervo" : "acervos"}
               </span>
               {typeof trackCount === "number" && trackCount > 0 ? (
-                <span className="inline-flex items-center gap-1.5 tabular-nums">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-1 tabular-nums">
                   <Music2 className="h-3.5 w-3.5 text-[#01ff95]" />
                   <strong className="font-semibold text-white/90">
                     {trackCount.toLocaleString("pt-BR")}
@@ -337,8 +351,10 @@ export function AtualizacoesRootClient() {
                 </span>
               ) : null}
               <span
-                className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
-                  hasVip ? "text-[#01ff95]" : "text-white/45"
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${
+                  hasVip
+                    ? "border-[#01ff95]/25 bg-[#01ff95]/[0.07] text-[#01ff95]"
+                    : "border-white/[0.07] bg-white/[0.03] text-white/45"
                 }`}
               >
                 <span className={`h-1.5 w-1.5 rounded-full ${hasVip ? "bg-[#01ff95]" : "bg-white/30"}`} />
@@ -398,28 +414,37 @@ export function AtualizacoesRootClient() {
       {!hasVip && <VipUpgradeBanner />}
 
       {error && (
-        <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-          {error}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => void loadTree(true)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-red-400/40 px-3 py-1.5 text-xs font-semibold text-red-300 transition-colors hover:bg-red-500/15 hover:text-red-200"
+          >
+            <RefreshCw className="h-3.5 w-3.5" /> Tentar de novo
+          </button>
         </div>
       )}
 
       <section id="acervos" className="updates-acervo-section mb-8 scroll-mt-20">
         {loading && folders.length === 0 ? (
-          <MusicasCenterLoading label="Carregando acervos…" />
+          <MusicasAtualizacoesSkeleton view={catalogView} />
         ) : (
           <div
+            key={catalogView}
             className={
               catalogView === "list"
                 ? "grid grid-cols-1 gap-2.5 md:grid-cols-2"
                 : "grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5"
             }
           >
-            {folders.map((folder) => (
+            {folders.map((folder, index) => (
               <AcervoCard
                 key={folder.id}
                 folder={folder}
                 isNew={newFolderIds.has(folder.id)}
                 view={catalogView}
+                index={index}
                 canOpenDrive={hasVip}
                 onPrefetchRoute={handlePrefetchRoute}
               />
@@ -427,9 +452,22 @@ export function AtualizacoesRootClient() {
           </div>
         )}
         {!loading && folders.length === 0 ? (
-          <p className="rounded-2xl border border-white/[0.07] bg-[#111419] px-4 py-12 text-center text-sm text-white/50">
-            Nenhum acervo disponível no momento.
-          </p>
+          <div className="flex flex-col items-center rounded-2xl border border-white/[0.07] bg-[#111419] px-4 py-14 text-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full border border-[#01ff95]/20 bg-[#01ff95]/[0.07]">
+              <Disc3 className="h-7 w-7 text-[#01ff95]/70" strokeWidth={1.4} aria-hidden />
+            </span>
+            <p className="mt-4 text-sm font-semibold text-white/85">Nenhum acervo por aqui ainda</p>
+            <p className="mt-1 max-w-sm text-xs leading-relaxed text-white/45">
+              O catálogo pode estar sincronizando com o Google Drive. Tente atualizar em alguns instantes.
+            </p>
+            <button
+              type="button"
+              onClick={() => void loadTree(true)}
+              className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-[#01ff95] px-4 py-2 text-xs font-bold text-[#05100a] transition hover:brightness-110"
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> Atualizar agora
+            </button>
+          </div>
         ) : null}
       </section>
     </div>

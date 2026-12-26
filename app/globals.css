@@ -1833,3 +1833,37 @@ button {
 ::-webkit-scrollbar-thumb:hover {
   background: #1db954;
 }
+
+/* ============================================================
+   ATUALIZAÇÕES UPGRADE — /musicas/atualizacoes
+   Título em gradiente, entrada escalonada dos cards e
+   renderização preguiçosa dos cards fora da tela.
+   ============================================================ */
+
+.updates-title-gradient {
+  background: linear-gradient(92deg, #01ff95 0%, #7dffc4 55%, #38bdf8 130%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.acervo-enter {
+  animation: fade-in-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Cards fora da tela não custam pintura até se aproximarem do viewport. */
+.acervo-card-cv {
+  content-visibility: auto;
+}
+.acervo-card-cv[data-view="grid"] {
+  contain-intrinsic-size: auto 340px;
+}
+.acervo-card-cv[data-view="list"] {
+  contain-intrinsic-size: auto 96px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acervo-enter {
+    animation: none;
+  }
+}

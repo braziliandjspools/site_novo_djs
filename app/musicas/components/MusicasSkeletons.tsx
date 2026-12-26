@@ -209,6 +209,56 @@ export function MusicasTracksSkeleton({ rows = 10 }: { rows?: number }) {
   );
 }
 
+/** Skeleton da página de atualizações: cabeçalho + grade de acervos no mesmo formato dos cards reais. */
+export function MusicasAtualizacoesSkeleton({ view = "grid" }: { view?: "grid" | "list" }) {
+  return (
+    <div aria-busy="true" aria-label="Carregando acervos">
+      <div className="mb-5 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#10131a] px-4 py-5 sm:px-6 sm:py-6">
+        <SkeletonPulse className="h-3 w-44" />
+        <SkeletonPulse className="mt-3 h-8 w-72 max-w-full" />
+        <div className="mt-4 flex flex-wrap gap-2">
+          <SkeletonPulse className="h-6 w-24 rounded-full" />
+          <SkeletonPulse className="h-6 w-28 rounded-full" />
+          <SkeletonPulse className="h-6 w-20 rounded-full" />
+        </div>
+      </div>
+      {view === "list" ? (
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+          {Array.from({ length: 8 }).map((_, index) => (
+            <div
+              key={index}
+              className="flex items-center gap-3.5 rounded-2xl border border-white/[0.07] bg-[#111419] p-2.5"
+            >
+              <SkeletonPulse className="h-16 w-16 shrink-0 rounded-xl sm:h-[72px] sm:w-[72px]" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <SkeletonPulse className={`h-4 w-full ${index % 2 === 0 ? "max-w-[75%]" : "max-w-[60%]"}`} />
+                <SkeletonPulse className="h-3 w-32" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+          {Array.from({ length: 10 }).map((_, index) => (
+            <div
+              key={index}
+              className={`overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111419] ${
+                index % 3 === 0 ? "opacity-90" : "opacity-70"
+              }`}
+            >
+              <SkeletonPulse className="aspect-[16/11] w-full rounded-none" />
+              <div className="space-y-2 px-3.5 pb-3.5 pt-3">
+                <SkeletonPulse className={`h-4 w-full ${index % 2 === 0 ? "max-w-[85%]" : "max-w-[65%]"}`} />
+                <SkeletonPulse className="h-3 w-24" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function MusicasAuthShellSkeleton() {
   return (
     <div className="flex min-h-screen flex-col bg-[#202020]" aria-busy="true" aria-label="Carregando">
