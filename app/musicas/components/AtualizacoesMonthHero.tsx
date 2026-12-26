@@ -71,8 +71,13 @@ export function AtualizacoesMonthHero({
   const countText = `${itemCount.toLocaleString("pt-BR")} ${countLabel}`;
 
   return (
-    <section className="updates-month-hero relative mb-5 overflow-hidden rounded-2xl border border-white/[0.07] bg-[linear-gradient(145deg,#13171f_0%,#0e1116_65%,#0c0f13_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
-      <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:px-6 sm:py-5">
+    <section className="card-glow updates-month-hero relative mb-5 overflow-hidden rounded-2xl border border-white/[0.07] bg-[linear-gradient(145deg,#13171f_0%,#0e1116_65%,#0c0f13_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+      <div className="pointer-events-none absolute inset-0" aria-hidden>
+        <div className="hero-grid-bg absolute inset-0 opacity-60" />
+        <div className="absolute -left-20 -top-28 h-52 w-52 rounded-full bg-[#01ff95]/[0.12] blur-3xl" />
+        <div className="absolute -right-16 -top-20 h-44 w-44 rounded-full bg-[#38bdf8]/[0.09] blur-3xl" />
+      </div>
+      <div className="relative flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:px-6 sm:py-5">
         <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#090b0e] shadow-[0_12px_28px_-14px_rgba(0,0,0,0.85)] sm:h-20 sm:w-20">
           <Image
             src={cover}
@@ -106,8 +111,8 @@ export function AtualizacoesMonthHero({
             {title}
           </h1>
 
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-white/55">
-            <span className="inline-flex items-center gap-1.5 font-medium tabular-nums text-white/80">
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-white/55">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-1 font-medium tabular-nums text-white/80">
               {mode === "tracks" ? (
                 <Music2 className="h-3.5 w-3.5 text-[#01ff95]" aria-hidden />
               ) : (
@@ -116,8 +121,10 @@ export function AtualizacoesMonthHero({
               {countText}
             </span>
             <span
-              className={`inline-flex items-center gap-1.5 font-semibold ${
-                hasVip ? "text-[#01ff95]" : "text-white/45"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-semibold ${
+                hasVip
+                  ? "border-[#01ff95]/25 bg-[#01ff95]/[0.07] text-[#01ff95]"
+                  : "border-white/[0.07] bg-white/[0.03] text-white/45"
               }`}
             >
               {hasVip ? <Sparkles className="h-3 w-3" aria-hidden /> : null}

@@ -54,7 +54,7 @@ export function StyleFolderLinks({
         <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/50">
           Pastas do Drive
         </h2>
-        <span className="rounded-md border border-white/[0.07] bg-white/[0.03] px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-white/50">
+        <span className="rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-0.5 text-[10px] font-semibold tabular-nums text-white/50">
           {items.length.toString().padStart(2, "0")} {items.length === 1 ? "pasta" : "pastas"}
         </span>
       </div>
@@ -83,7 +83,9 @@ export function StyleFolderLinks({
           return (
             <div
               key={folder.id}
-              className="updates-folder-card group relative min-w-0 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111419] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-[#161a21]"
+              data-view="grid"
+              style={{ animationDelay: `${Math.min(folder.index, 14) * 45}ms` }}
+              className="acervo-card-cv acervo-enter updates-folder-card group relative min-w-0 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111419] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-[#161a21]"
             >
               <Link
                 href={href}

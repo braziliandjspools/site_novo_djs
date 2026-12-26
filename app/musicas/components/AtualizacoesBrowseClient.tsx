@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { ArrowLeft, ChevronRight, Download, Home, Loader2, MonitorDown, Pause, Play } from "lucide-react";
+import { ArrowLeft, ChevronRight, Download, Home, Loader2, MonitorDown, Pause, Play, RefreshCw } from "lucide-react";
 import type { PreviewTrack } from "../../lib/google-drive";
 import type { VipMusicCatalogItem, VipMusicFolder } from "../../lib/vip-music-catalog";
 import { VIP_MUSIC_TRACKS_PAGE_SIZE } from "../../lib/vip-music-catalog";
@@ -819,8 +819,15 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
       {!hasVip && data && <VipUpgradeBanner />}
 
       {error && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-          {error}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => void loadBrowse({ forceRefresh: true })}
+            className="inline-flex items-center gap-1.5 rounded-full border border-red-400/40 px-3 py-1.5 text-xs font-semibold text-red-300 transition-colors hover:bg-red-500/15 hover:text-red-200"
+          >
+            <RefreshCw className="h-3.5 w-3.5" /> Tentar de novo
+          </button>
         </div>
       )}
 
@@ -985,9 +992,14 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
             ) : null}
             <section
               aria-label="Ações da pasta"
-              className="flex flex-col gap-3.5 rounded-2xl border border-white/[0.07] bg-[linear-gradient(145deg,#13171f_0%,#0e1116_65%,#0c0f13_100%)] px-4 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] sm:flex-row sm:items-center sm:justify-between sm:px-5"
+              className="card-glow relative flex flex-col gap-3.5 overflow-hidden rounded-2xl border border-white/[0.07] bg-[linear-gradient(145deg,#13171f_0%,#0e1116_65%,#0c0f13_100%)] px-4 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] sm:flex-row sm:items-center sm:justify-between sm:px-5"
             >
-              <div className="flex min-w-0 items-center gap-3.5">
+              <div className="pointer-events-none absolute inset-0" aria-hidden>
+                <div className="hero-grid-bg absolute inset-0 opacity-60" />
+                <div className="absolute -left-20 -top-28 h-52 w-52 rounded-full bg-[#01ff95]/[0.12] blur-3xl" />
+                <div className="absolute -right-16 -top-20 h-44 w-44 rounded-full bg-[#38bdf8]/[0.09] blur-3xl" />
+              </div>
+              <div className="relative flex min-w-0 items-center gap-3.5">
                 {directTracks.length > 0 && playbackEnabled ? (
                   <button
                     type="button"
@@ -1017,7 +1029,7 @@ export function AtualizacoesBrowseClient({ slugSegments }: AtualizacoesBrowseCli
                   </p>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex flex-wrap items-center gap-2">
                 <GoogleDriveFolderButton
                   folderId={data.folderId}
                   canAccess={downloadEnabled}

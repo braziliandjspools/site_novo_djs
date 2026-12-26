@@ -39,7 +39,7 @@ type AtualizacoesMonthFooterNavProps = {
 };
 
 function navButtonClass(enabled: boolean) {
-  return `inline-flex h-10 min-w-0 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold tracking-[-0.01em] transition-all duration-150 sm:basis-auto sm:max-w-[240px] sm:px-4 ${
+  return `inline-flex h-10 min-w-0 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-semibold tracking-[-0.01em] transition-all duration-150 sm:basis-auto sm:max-w-[240px] sm:px-4 ${
     enabled
       ? "border-white/[0.08] bg-[#111419] text-white/80 hover:border-[#01ff95]/40 hover:bg-[#161a21] hover:text-[#01ff95]"
       : "cursor-not-allowed border-white/[0.04] bg-[#0c0e12] text-white/25"
@@ -155,7 +155,7 @@ export function AtualizacoesMonthFooterNav({
 
       <Link
         href={homeHref}
-        className="col-span-2 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[#01ff95]/30 bg-[#01ff95]/10 px-4 text-xs font-semibold tracking-[-0.01em] text-[#01ff95] transition-all duration-150 hover:border-[#01ff95]/60 hover:bg-[#01ff95]/20 sm:col-span-1 sm:w-auto sm:flex-shrink-0"
+        className="col-span-2 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full border border-[#01ff95]/30 bg-[#01ff95]/10 px-4 text-xs font-semibold tracking-[-0.01em] text-[#01ff95] shadow-[0_8px_24px_-10px_rgba(1,255,149,0.55)] transition-all duration-150 hover:border-[#01ff95]/60 hover:bg-[#01ff95]/20 sm:col-span-1 sm:w-auto sm:flex-shrink-0"
         title={homeLabel}
       >
         <Home className="h-3.5 w-3.5 flex-shrink-0" />
