@@ -75,6 +75,7 @@ export default function RootLayout({ children }: { children: import("react").Rea
     >
       <head>
         <link rel="icon" href={BRS_LOGO_SRC} type="image/jpeg" />
+        <meta name="6a97888e-site-verification" content="8eb79c74ced79013e4be6c1dfca27526" />
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
         <JsonLd data={organizationJsonLd()} />
         <JsonLd data={websiteJsonLd()} />
